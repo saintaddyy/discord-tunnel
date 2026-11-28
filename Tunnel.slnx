@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Tunnel.App/Tunnel.App.csproj" />
+    <Project Path="src/Tunnel.Contracts/Tunnel.Contracts.csproj" />
+    <Project Path="src/Tunnel.Core/Tunnel.Core.csproj" />
+    <Project Path="src/Tunnel.Platform/Tunnel.Platform.csproj" />
+    <Project Path="src/Tunnel.Service/Tunnel.Service.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Tunnel.App.Tests/Tunnel.App.Tests.csproj" />
+    <Project Path="tests/Tunnel.Core.Tests/Tunnel.Core.Tests.csproj" />
+    <Project Path="tests/Tunnel.Platform.Tests/Tunnel.Platform.Tests.csproj" />
+    <Project Path="tests/Tunnel.Service.Tests/Tunnel.Service.Tests.csproj" />
+  </Folder>
+</Solution>

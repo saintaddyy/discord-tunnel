@@ -1,0 +1,97 @@
+<#
+.SYNOPSIS
+  Builds the single-file installer artifacts\release\Tunnel.exe with the service, the pinned zapret zip and the mod inside.
+
+.DESCRIPTION
+  Steps (any failure stops the script with a non-zero exit code):
+    1. dotnet test (Release, default filter)
+    2. build\fetch-zapret.ps1 (must exit 0: the pinned version is in approved-versions.json with the same SHA-256)
+    3. build\pack-mod.ps1 -> artifacts\mod.zip
+    4. dotnet publish Tunnel.Service -> artifacts\service (exactly TunnelService.exe) -> artifacts\payload
+    5. zapret zip, zapret.version, mod.zip -> artifacts\payload
+    6. dotnet publish Tunnel.App with TunnelPayloadDir -> artifacts\release (exactly Tunnel.exe)
+    7. Payload tests (Category=Package) against the Tunnel assembly built with the same payload
+  Nothing that is built or downloaded is ever run.
+#>
+[CmdletBinding()]
+param()
+
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version 3.0
+$env:DOTNET_CLI_UI_LANGUAGE = 'en'
+
+$repoRoot = Split-Path -Parent $PSScriptRoot
+$artifacts = Join-Path $repoRoot 'artifacts'
+$serviceDir = Join-Path $artifacts 'service'
+$payloadDir = Join-Path $artifacts 'payload'
+$releaseDir = Join-Path $artifacts 'release'
+$version = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'zapret.version') -TotalCount 1).Trim()
+
+function Step([string]$Name) { Write-Host ''; Write-Host "=== $Name ===" }
+
+function Invoke-Checked([string]$What, [scriptblock]$Block) {
+    & $Block
+    if ($LASTEXITCODE -ne 0) { throw "$What failed with exit code $LASTEXITCODE" }
+}
+
+function Reset-Dir([string]$Path) {
+    if (Test-Path -LiteralPath $Path) { Remove-Item -LiteralPath $Path -Recurse -Force }
+    New-Item -ItemType Directory -Path $Path | Out-Null
+}
+
+function Assert-OnlyFile([string]$Dir, [string]$Name) {
+    $found = @(Get-ChildItem -LiteralPath $Dir -Force -Recurse | ForEach-Object { $_.FullName.Substring($Dir.Length + 1) })
+    if ($found.Count -ne 1 -or $found[0] -ne $Name) {
+        throw "$Dir must contain exactly $Name, found: $($found -join ', ')"
+    }
+}
+
+Push-Location -LiteralPath $repoRoot
+try {
+    Step 'Tests (Release)'
+    Invoke-Checked 'dotnet test' { dotnet test Tunnel.slnx -c Release --filter 'Category!=Manual&Category!=Package' }
+
+    Step "zapret $version"
+    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'fetch-zapret.ps1') -Version $version
+    if ($LASTEXITCODE -ne 0) { throw "fetch-zapret.ps1 exited with $LASTEXITCODE (2 = needs owner approval, 3 = file vanished after download)" }
+    $zapretZip = Join-Path $artifacts "zapret\zapret-discord-youtube-$version.zip"
+
+    Step 'Mod bundle'
+    Invoke-Checked 'pack-mod.ps1' { powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'pack-mod.ps1') }
+
+    Step 'Publish TunnelService'
+    Reset-Dir $serviceDir
+    Invoke-Checked 'dotnet publish Tunnel.Service' { dotnet publish src/Tunnel.Service -c Release -o $serviceDir }
+    Assert-OnlyFile $serviceDir 'TunnelService.exe'
+
+    Step 'Payload'
+    Reset-Dir $payloadDir
+    Copy-Item -LiteralPath (Join-Path $serviceDir 'TunnelService.exe') -Destination (Join-Path $payloadDir 'TunnelService.exe')
+    Copy-Item -LiteralPath $zapretZip -Destination (Join-Path $payloadDir 'zapret.zip')
+    [System.IO.File]::WriteAllText((Join-Path $payloadDir 'zapret.version'), $version, (New-Object System.Text.UTF8Encoding $false))
+    Copy-Item -LiteralPath (Join-Path $artifacts 'mod.zip') -Destination (Join-Path $payloadDir 'mod.zip')
+    Get-ChildItem -LiteralPath $payloadDir | ForEach-Object { Write-Host ("{0,12:N0}  {1}" -f $_.Length, $_.Name) }
+
+    Step 'Publish Tunnel.exe with the payload'
+    Reset-Dir $releaseDir
+    Invoke-Checked 'dotnet publish Tunnel.App' { dotnet publish src/Tunnel.App -c Release "-p:TunnelPayloadDir=$payloadDir" -o $releaseDir }
+    Assert-OnlyFile $releaseDir 'Tunnel.exe'
+
+    Step 'Payload tests'
+    Invoke-Checked 'payload tests' { dotnet test tests/Tunnel.App.Tests -c Release "-p:TunnelPayloadDir=$payloadDir" --filter 'Category=Package' }
+
+    $exe = Get-Item -LiteralPath (Join-Path $releaseDir 'Tunnel.exe')
+    $sha = (Get-FileHash -LiteralPath $exe.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+    Step 'Done'
+    Write-Host "Path:    $($exe.FullName)"
+    Write-Host ("Size:    {0:N0} bytes ({1:N1} MB)" -f $exe.Length, ($exe.Length / 1MB))
+    Write-Host "SHA-256: $sha"
+    exit 0
+}
+catch {
+    Write-Host "package.ps1 failed: $($_.Exception.Message)"
+    exit 1
+}
+finally {
+    Pop-Location
+}

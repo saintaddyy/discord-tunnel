@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>Tunnel</AssemblyName>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <!-- asInvoker (owner decision 1), Windows 10/11, PerMonitorV2 DPI. -->
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+
+  <!-- Publish (M11 Task 5): one self-contained exe. WPF needs its native libraries self-extracted (accepted for the installer;
+       the service must not self-extract, M10). -->
+  <PropertyGroup>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+    <!-- The referenced projects keep portable .pdb files; do not copy them next to the exe (the publish output is the exe alone). -->
+    <AllowedReferenceRelatedFileExtensions Condition="'$(Configuration)' == 'Release'">none</AllowedReferenceRelatedFileExtensions>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Tunnel.App.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Tunnel.Platform\Tunnel.Platform.csproj" />
+  </ItemGroup>
+
+  <!-- Installer payload (M12, build/package.ps1): only when TunnelPayloadDir is passed. Names are the EmbeddedPayload contract. -->
+  <ItemGroup Condition="'$(TunnelPayloadDir)' != ''">
+    <EmbeddedResource Include="$(TunnelPayloadDir)\TunnelService.exe" LogicalName="payload/TunnelService.exe" />
+    <EmbeddedResource Include="$(TunnelPayloadDir)\zapret.zip" LogicalName="payload/zapret.zip" />
+    <EmbeddedResource Include="$(TunnelPayloadDir)\zapret.version" LogicalName="payload/zapret.version" />
+    <EmbeddedResource Include="$(TunnelPayloadDir)\mod.zip" LogicalName="payload/mod.zip" />
+  </ItemGroup>
+
+</Project>

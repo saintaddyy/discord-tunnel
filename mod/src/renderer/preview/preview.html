@@ -1,0 +1,276 @@
+<!doctype html>
+<!--
+  Design preview of the Tunnel panel (M7). Not shipped, not bundled.
+  1) npm --prefix mod run build      (writes mod/dist/renderer.js + renderer.css)
+  2) open this file in a browser.
+  The page imitates Discord's sidebar with its hashed class names and Discord's theme variables,
+  and a mock window.TunnelNative that behaves like the service. The real bundle and CSS are used unchanged.
+-->
+<html lang="ru" class="theme-dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tunnel UI preview</title>
+<link rel="stylesheet" href="../../../dist/renderer.css">
+<style>
+  /* Discord's theme variables (subset the panel uses), dark and light. Preview-only. */
+  :root {
+    --font-primary: "gg sans", "Noto Sans", "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --font-display: "gg sans", "Noto Sans", "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --brand-500: #5865f2; --brand-560: #4752c4; --brand-600: #3c45a5;
+    --status-positive: #23a55a; --status-warning: #f0b232; --status-danger: #f23f43;
+    --white-500: #fff; --black-500: #000; --focus-primary: #00a8fc;
+    --button-danger-background: #da373c; --button-danger-background-hover: #a12828;
+  }
+  html.theme-dark {
+    --background-primary: #313338; --background-secondary: #2b2d31; --background-secondary-alt: #232428;
+    --background-tertiary: #1e1f22; --background-floating: #111214;
+    --background-modifier-hover: rgba(78, 80, 88, .3); --background-modifier-selected: rgba(78, 80, 88, .6);
+    --background-modifier-accent: rgba(78, 80, 88, .48);
+    --text-normal: #dbdee1; --text-muted: #949ba4; --header-primary: #f2f3f5; --header-secondary: #b5bac1;
+    --interactive-normal: #b5bac1; --interactive-hover: #dbdee1; --interactive-active: #fff; --interactive-muted: #4e5058;
+    --input-background: #1e1f22; --button-secondary-background: #4e5058; --button-secondary-background-hover: #6d6f78;
+    --elevation-high: 0 8px 16px rgba(0, 0, 0, .24); --elevation-low: 0 1px 0 rgba(2, 2, 2, .2);
+    --modal-background: #313338; --modal-footer-background: #2b2d31; --scrollbar-thin-thumb: #1a1b1e;
+    --text-positive: #23a55a; --text-warning: #f0b232; --text-danger: #fa777c;
+  }
+  html.theme-light {
+    --background-primary: #fff; --background-secondary: #f2f3f5; --background-secondary-alt: #ebedef;
+    --background-tertiary: #e3e5e8; --background-floating: #fff;
+    --background-modifier-hover: rgba(116, 127, 141, .16); --background-modifier-selected: rgba(116, 127, 141, .24);
+    --background-modifier-accent: rgba(6, 6, 7, .08);
+    --text-normal: #313338; --text-muted: #5c5e66; --header-primary: #060607; --header-secondary: #4e5058;
+    --interactive-normal: #4e5058; --interactive-hover: #313338; --interactive-active: #060607; --interactive-muted: #c4c9ce;
+    --input-background: #e3e5e8; --button-secondary-background: #6d6f78; --button-secondary-background-hover: #4e5058;
+    --elevation-high: 0 8px 16px rgba(0, 0, 0, .16); --elevation-low: 0 1px 0 rgba(6, 6, 7, .1);
+    --modal-background: #fff; --modal-footer-background: #f2f3f5; --scrollbar-thin-thumb: #c4c9ce;
+    --text-positive: #1a7d46; --text-warning: #a6650b; --text-danger: #d22d39;
+  }
+
+  /* A rough copy of Discord's layout around the anchors. */
+  html, body { height: 100%; margin: 0; }
+  body { font-family: var(--font-primary); background: var(--background-tertiary); color: var(--text-normal); overflow: hidden; }
+  #app-mount { display: flex; height: 100%; }
+  .guilds_x1 { width: 72px; flex: none; background: var(--background-tertiary); display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 12px; }
+  .guild_x1 { width: 48px; height: 48px; border-radius: 16px; background: var(--background-primary); }
+  .guild_x1:first-child { background: var(--brand-500); }
+  .sidebar_a4d4d9 { width: 240px; flex: none; display: flex; flex-direction: column; background: var(--background-secondary); border-radius: 8px 0 0 0; }
+  .header_x1 { height: 48px; flex: none; display: flex; align-items: center; padding: 0 16px; font-weight: 600; color: var(--header-primary); box-shadow: var(--elevation-low); }
+  .channels_x1 { flex: 1; padding: 12px 8px; overflow: auto; }
+  .cat_x1 { font-size: 12px; font-weight: 600; text-transform: uppercase; color: var(--text-muted); margin: 16px 8px 4px; }
+  .chan_x1 { padding: 6px 8px; border-radius: 4px; color: var(--text-muted); font-weight: 500; }
+  .chan_x1.sel { background: var(--background-modifier-selected); color: var(--interactive-active); }
+  .panels_a4d4d9 { flex: none; background: var(--background-secondary-alt); }
+  .wrapper_e131a9 { padding: 8px; border-bottom: 1px solid var(--background-modifier-accent); }
+  .connection_e131a9 { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; padding: 0 4px; }
+  .rtcConnectionStatus_f2d9c4 { font-size: 14px; font-weight: 600; color: var(--status-positive); }
+  .channelName_e131a9 { font-size: 12px; color: var(--text-muted); }
+  .actionButtons_e131a9 { display: flex; gap: 8px; }
+  .actionButtons_e131a9 > button { flex: 1; height: 32px; border: none; border-radius: 8px; background: var(--background-modifier-hover); color: var(--interactive-normal); font: inherit; font-size: 12px; }
+  .container_37e49d { display: flex; align-items: center; height: 52px; padding: 0 8px; gap: 8px; }
+  .avatarWrapper_37e49d { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; padding: 2px; border-radius: 4px; }
+  .avatar_37e49d { width: 32px; height: 32px; border-radius: 50%; background: #e67e22; flex: none; }
+  .name_37e49d { font-size: 14px; font-weight: 600; color: var(--header-primary); }
+  .buttons_37e49d { display: flex; flex: none; }
+  .buttons_37e49d > .btn_x1 { width: 32px; height: 32px; border: none; border-radius: 4px; background: transparent; color: var(--interactive-normal); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .buttons_37e49d > .btn_x1:hover { background: var(--background-modifier-selected); color: var(--interactive-hover); }
+  .chat_x1 { flex: 1; background: var(--background-primary); display: flex; flex-direction: column; }
+  .demo_x1 { margin: 24px; padding: 16px; border-radius: 8px; background: var(--background-secondary); max-width: 560px; }
+  .demo_x1 h1 { margin: 0 0 4px; font-size: 20px; color: var(--header-primary); }
+  .demo_x1 p { margin: 0 0 12px; color: var(--text-muted); font-size: 14px; }
+  .demo_x1 .row_x1 { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .demo_x1 button { height: 32px; padding: 0 12px; border: none; border-radius: 4px; background: var(--button-secondary-background); color: #fff; font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; }
+  .demo_x1 button:hover { background: var(--button-secondary-background-hover); }
+  .demo_x1 button.on { background: var(--brand-500); }
+</style>
+</head>
+<body>
+<div id="app-mount">
+  <nav class="guilds_x1"><div class="guild_x1"></div><div class="guild_x1"></div><div class="guild_x1"></div></nav>
+  <div class="sidebar_a4d4d9">
+    <div class="header_x1">My server</div>
+    <div class="channels_x1">
+      <div class="cat_x1">Text channels</div>
+      <div class="chan_x1"># general</div>
+      <div class="cat_x1">Voice channels</div>
+      <div class="chan_x1 sel">🔊 Lounge</div>
+    </div>
+    <section class="panels_a4d4d9" aria-label="User area">
+      <div id="voice-slot"></div>
+      <div class="container_37e49d">
+        <div class="avatarWrapper_37e49d"><div class="avatar_37e49d"></div><div class="name_37e49d">owner</div></div>
+        <div class="buttons_37e49d">
+          <button class="btn_x1" aria-label="Mute"><svg width="20" height="20" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a4 4 0 0 0-4 4v5a4 4 0 0 0 8 0V6a4 4 0 0 0-4-4Zm-7 9a1 1 0 0 1 2 0 5 5 0 0 0 10 0 1 1 0 1 1 2 0 7 7 0 0 1-6 6.93V20h3a1 1 0 1 1 0 2H8a1 1 0 1 1 0-2h3v-2.07A7 7 0 0 1 5 11Z"/></svg></button>
+          <button class="btn_x1" aria-label="Deafen"><svg width="20" height="20" viewBox="0 0 24 24"><path fill="currentColor" d="M12 3a9 9 0 0 0-9 9v6a3 3 0 0 0 3 3h1a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2H5v-1a7 7 0 0 1 14 0v1h-2a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h1a3 3 0 0 0 3-3v-6a9 9 0 0 0-9-9Z"/></svg></button>
+          <button class="btn_x1" aria-label="User Settings"><svg width="20" height="20" viewBox="0 0 24 24"><path fill="currentColor" d="M10.6 2h2.8l.5 2.6a8 8 0 0 1 2 1.1l2.5-.9 1.4 2.4-2 1.8a8 8 0 0 1 0 2.2l2 1.8-1.4 2.4-2.5-.9a8 8 0 0 1-2 1.1l-.5 2.6h-2.8l-.5-2.6a8 8 0 0 1-2-1.1l-2.5.9-1.4-2.4 2-1.8a8 8 0 0 1 0-2.2l-2-1.8 1.4-2.4 2.5.9a8 8 0 0 1 2-1.1L10.6 2ZM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg></button>
+        </div>
+      </div>
+    </section>
+  </div>
+  <main class="chat_x1">
+    <div class="demo_x1">
+      <h1>Tunnel UI preview</h1>
+      <p>Mock service. Click the shield next to the mic, or the shield on the call plate, to open the panel.</p>
+      <div class="row_x1" id="scenarios"></div>
+      <div class="row_x1">
+        <button id="call">Call: on</button>
+        <button id="theme">Theme: dark</button>
+        <button id="lang">Language: ru</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<template id="voice-tpl">
+  <div class="wrapper_e131a9">
+    <div class="connection_e131a9">
+      <div><div class="rtcConnectionStatus_f2d9c4 rtcConnectionStatusConnected_f2d9c4">Voice Connected</div><div class="channelName_e131a9">Lounge / My server</div></div>
+    </div>
+    <div class="actionButtons_e131a9"><button>Camera</button><button>Screen</button><button>Activity</button></div>
+  </div>
+</template>
+
+<script>
+(function () {
+  'use strict';
+  const STRATS = ['general', 'general (ALT)', 'general (ALT2)', 'general (ALT3)', 'general (ALT4)', 'general (ALT5)', 'general (FAKE TLS AUTO)'];
+  const RESULTS = {
+    'general': { outcome: 'partial', passed: 3, total: 5, latencyMs: 310 },
+    'general (ALT)': { outcome: 'fail', passed: 0, total: 5 },
+    'general (ALT2)': { outcome: 'ok', passed: 5, total: 5, latencyMs: 240 },
+    'general (ALT3)': { outcome: 'ok', passed: 5, total: 5, latencyMs: 180 },
+    'general (ALT4)': { outcome: 'partial', passed: 4, total: 5, latencyMs: 205 },
+  };
+  function baseStatus() {
+    return {
+      mode: 'zapret', state: 'on', health: 'green', reason: 'ok', enabled: true, strategy: 'general (ALT3)',
+      strategies: STRATS.map((id) => ({ id, supported: id !== 'general (ALT5)',
+        lastResult: RESULTS[id] ? { strategyId: id, ...RESULTS[id] } : undefined })),
+      pingMs: 42, voice: 'connected', conflicts: [], update: { state: 'idle' },
+      settings: { autoOn: true, failover: true, updateMode: 'offer' },
+      zapretVersion: '1.10.4', serviceVersion: '1.0.0', discordRunning: true,
+    };
+  }
+  let status = baseStatus();
+  let connected = true;
+  let inCall = true;
+  let eventCb = () => {};
+  let stateCb = () => {};
+  let probeTimer = null;
+  const push = () => eventCb({ event: 'status', data: JSON.parse(JSON.stringify(status)) });
+  const ok = () => ({ ok: true, result: JSON.parse(JSON.stringify(status)) });
+  const fail = (code) => ({ ok: false, error: { code, message: code } });
+
+  function runProbe() {
+    clearInterval(probeTimer);
+    status.state = 'probing'; status.health = 'yellow'; status.reason = 'ok';
+    status.probe = { running: true, done: 0, total: STRATS.length - 1, current: STRATS[0] };
+    probeTimer = setInterval(() => {
+      status.probe.done++;
+      status.probe.current = STRATS[Math.min(status.probe.done, STRATS.length - 1)];
+      if (status.probe.done >= status.probe.total) {
+        clearInterval(probeTimer);
+        status.probe = { running: false, done: status.probe.total, total: status.probe.total };
+        status.state = 'on'; status.health = 'green'; status.enabled = true; status.strategy = 'general (ALT3)';
+      }
+      push();
+    }, 600);
+  }
+
+  window.TunnelNative = {
+    invoke(cmd, args) {
+      return new Promise((resolve) => setTimeout(() => {
+        if (!connected && cmd !== 'reportVoice') return resolve(fail('notConnected'));
+        switch (cmd) {
+          case 'getStatus': return resolve(ok());
+          case 'reportVoice': return resolve({ ok: true });
+          case 'setEnabled':
+            status.enabled = !!args.enabled; status.state = status.enabled ? 'on' : 'off';
+            status.reason = status.enabled ? 'ok' : 'manualOff'; status.health = status.enabled ? 'green' : 'yellow';
+            push(); return resolve(ok());
+          case 'selectStrategy': status.strategy = args.strategyId; status.state = 'on'; status.enabled = true; status.health = 'green'; status.reason = 'ok'; push(); return resolve(ok());
+          case 'startProbe':
+            if (inCall && !args.confirmDuringCall) return resolve(fail('callActive'));
+            runProbe(); push(); return resolve(ok());
+          case 'setSetting': status.settings[args.key] = args.value; push(); return resolve(ok());
+          case 'checkUpdate': status.update = { state: 'available', availableVersion: '1.10.5' }; push(); return resolve(ok());
+          case 'installUpdate':
+            if (inCall) return resolve(fail('callActive'));
+            status.update = { state: 'installing' }; push();
+            setTimeout(() => { status.update = { state: 'idle' }; status.zapretVersion = '1.10.5'; push(); }, 1500);
+            return resolve(ok());
+          case 'buildDiagnostics': return resolve({ ok: true, result: { desktopPath: 'C:\\Users\\owner\\Desktop\\Tunnel-diagnostics.zip' } });
+          case 'stopConflict':
+            status.conflicts = status.conflicts.filter((c) => c.id !== args.conflictId);
+            if (!status.conflicts.length) { status.reason = 'ok'; status.health = 'green'; status.state = 'on'; }
+            push(); return resolve(ok());
+          default: return resolve(fail('badRequest'));
+        }
+      }, 120));
+    },
+    onEvent(cb) { eventCb = cb; },
+    onState(cb) { stateCb = cb; },
+  };
+
+  const SCENARIOS = {
+    'Работает': () => { status = baseStatus(); },
+    'Подбор': () => { status = baseStatus(); runProbe(); },
+    'Конфликт': () => { status = { ...baseStatus(), state: 'error', health: 'red', reason: 'conflict', enabled: true,
+      conflicts: [{ id: 'service:GoodbyeDPI', kind: 'service', name: 'GoodbyeDPI' }, { id: 'process:winws.exe:4120', kind: 'process', name: 'winws.exe' }] }; },
+    'Файлы удалены': () => { status = { ...baseStatus(), state: 'error', health: 'red', reason: 'filesMissing' }; },
+    'DNS': () => { status = { ...baseStatus(), state: 'error', health: 'red', reason: 'dnsProblem' }; },
+    'Обновление': () => { status = { ...baseStatus(), update: { state: 'available', availableVersion: '1.10.5' } }; },
+    'Обновления не настроены': () => { status = { ...baseStatus(), update: { state: 'notConfigured' } }; },
+    'Выключено': () => { status = { ...baseStatus(), enabled: false, state: 'off', health: 'yellow', reason: 'manualOff', pingMs: undefined }; },
+  };
+  const box = document.getElementById('scenarios');
+  for (const name of Object.keys(SCENARIOS)) {
+    const b = document.createElement('button');
+    b.textContent = name;
+    b.onclick = () => { clearInterval(probeTimer); connected = true; stateCb('connected'); SCENARIOS[name](); push(); };
+    box.append(b);
+  }
+  const down = document.createElement('button');
+  down.textContent = 'Служба не запущена';
+  down.onclick = () => { connected = false; stateCb('disconnected'); };
+  box.append(down);
+
+  const slot = document.getElementById('voice-slot');
+  function setCall(on) {
+    inCall = on;
+    slot.innerHTML = on ? document.getElementById('voice-tpl').innerHTML : '';
+    status.voice = on ? 'connected' : 'none';
+    document.getElementById('call').textContent = 'Call: ' + (on ? 'on' : 'off');
+  }
+  setCall(true);
+  document.getElementById('call').onclick = () => { setCall(!inCall); push(); };
+  document.getElementById('theme').onclick = (e) => {
+    const dark = document.documentElement.classList.toggle('theme-dark');
+    document.documentElement.classList.toggle('theme-light', !dark);
+    e.target.textContent = 'Theme: ' + (dark ? 'dark' : 'light');
+  };
+  document.getElementById('lang').onclick = (e) => {
+    const ru = document.documentElement.lang !== 'ru';
+    document.documentElement.lang = ru ? 'ru' : 'en-US';
+    e.target.textContent = 'Language: ' + (ru ? 'ru' : 'en');
+  };
+})();
+</script>
+<script src="../../../dist/renderer.js"></script>
+<script>
+  // preview.html#open&light&en&Подбор — open the panel / theme / language / scenario from the URL (for screenshots).
+  (function () {
+    const flags = decodeURIComponent(location.hash.slice(1)).split('&');
+    if (flags.includes('still')) {
+      const st = document.createElement('style');
+      st.textContent = '*, *::before, *::after { animation: none !important; transition: none !important; }';
+      document.head.append(st);
+    }
+    if (flags.includes('light')) document.getElementById('theme').click();
+    if (flags.includes('en')) document.getElementById('lang').click();
+    for (const b of document.querySelectorAll('#scenarios button')) if (flags.includes(b.textContent)) b.click();
+    if (flags.includes('open')) setTimeout(() => { const s = document.querySelector('.tunnel-shield'); if (s) s.click(); }, 400);
+  })();
+</script>
+</body>
+</html>

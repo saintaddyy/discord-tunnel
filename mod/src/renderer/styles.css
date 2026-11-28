@@ -1,0 +1,367 @@
+/* Tunnel panel for Discord. Only Discord's own CSS variables are used for colours, fonts and shadows
+   (the literal after the comma is just a fallback for an old/odd theme), so the panel follows the user's theme.
+   Every class is prefixed tunnel-. No external resources of any kind: the renderer loads nothing. */
+
+/* ---------- shared ---------- */
+
+.tunnel-plate, .tunnel-popout, .tunnel-shield, .tunnel-floating, .tunnel-toast, .tunnel-modal {
+  font-family: var(--font-primary, "gg sans", "Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif);
+  box-sizing: border-box;
+  -webkit-font-smoothing: antialiased;
+}
+.tunnel-plate *, .tunnel-popout *, .tunnel-modal * { box-sizing: border-box; }
+.tunnel-icon { display: block; flex: none; }
+
+.tunnel-dot {
+  width: 8px; height: 8px; border-radius: 50%; flex: none;
+  background: var(--text-muted, #949ba4);
+  transition: background-color .2s ease;
+}
+.tunnel-dot[data-dot="green"] { background: var(--status-positive, #23a55a); }
+.tunnel-dot[data-dot="yellow"] { background: var(--status-warning, #f0b232); }
+.tunnel-dot[data-dot="red"] { background: var(--status-danger, #f23f43); }
+
+[data-dot="green"] > .tunnel-icon { color: var(--status-positive, #23a55a); }
+[data-dot="yellow"] > .tunnel-icon { color: var(--status-warning, #f0b232); }
+[data-dot="red"] > .tunnel-icon { color: var(--status-danger, #f23f43); }
+
+.tunnel-plate button:focus-visible, .tunnel-popout button:focus-visible, .tunnel-popout select:focus-visible,
+.tunnel-plate select:focus-visible, .tunnel-shield:focus-visible, .tunnel-floating:focus-visible, .tunnel-modal button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--focus-primary, #00a8fc);
+}
+
+/* ---------- switch (Discord's checkbox switch) ---------- */
+
+.tunnel-switch {
+  position: relative; flex: none;
+  width: 40px; height: 24px; padding: 0; margin: 0; border: none; border-radius: 14px;
+  background: var(--interactive-muted, #80848e);
+  cursor: pointer;
+  transition: background-color .2s ease;
+}
+.tunnel-switch[aria-checked="true"] { background: var(--status-positive, #23a55a); }
+.tunnel-switch:disabled { opacity: .5; cursor: not-allowed; }
+.tunnel-switch-knob {
+  position: absolute; top: 3px; left: 3px;
+  width: 18px; height: 18px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--white-500, #fff);
+  color: var(--interactive-muted, #80848e);
+  transition: transform .2s cubic-bezier(.2, .9, .3, 1.2), color .2s ease;
+}
+.tunnel-switch[aria-checked="true"] .tunnel-switch-knob { transform: translateX(16px); color: var(--status-positive, #23a55a); }
+.tunnel-switch-on { display: none; }
+.tunnel-switch[aria-checked="true"] .tunnel-switch-on { display: block; }
+.tunnel-switch[aria-checked="true"] .tunnel-switch-off { display: none; }
+.tunnel-switch:hover:not(:disabled) .tunnel-switch-knob { box-shadow: var(--elevation-low, 0 1px 3px rgba(0, 0, 0, .3)); }
+
+.tunnel-switch--small { width: 32px; height: 20px; border-radius: 12px; }
+.tunnel-switch--small .tunnel-switch-knob { top: 2px; left: 2px; width: 16px; height: 16px; }
+.tunnel-switch--small[aria-checked="true"] .tunnel-switch-knob { transform: translateX(12px); }
+.tunnel-switch--small .tunnel-icon { width: 12px; height: 12px; }
+
+/* ---------- select ---------- */
+
+.tunnel-select-wrap { position: relative; display: inline-flex; min-width: 0; }
+.tunnel-select {
+  appearance: none; -webkit-appearance: none;
+  width: 100%; min-width: 0; height: 28px;
+  padding: 0 24px 0 8px; margin: 0;
+  border: none; border-radius: 4px;
+  background: var(--input-background, #1e1f22);
+  color: var(--text-normal, #dbdee1);
+  font: inherit; font-size: 13px; font-weight: 500;
+  text-overflow: ellipsis; white-space: nowrap;
+  cursor: pointer;
+  transition: background-color .17s ease;
+}
+/* Hover outlines the field like Discord's inputs: --background-tertiary alone is the field's own colour in the dark theme,
+   and a lighter fill would merge with the call plate behind it. */
+.tunnel-select:hover:not(:disabled) { background: var(--background-tertiary, #1e1f22); outline: 1px solid var(--interactive-muted, #4e5058); outline-offset: -1px; }
+.tunnel-select:disabled { opacity: .5; cursor: not-allowed; }
+.tunnel-select option { background: var(--background-floating, #111214); color: var(--text-normal, #dbdee1); }
+.tunnel-select option:disabled { color: var(--text-muted, #949ba4); }
+.theme-dark .tunnel-select { color-scheme: dark; }
+.theme-light .tunnel-select { color-scheme: light; }
+.tunnel-select-chevron {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  pointer-events: none; color: var(--interactive-normal, #b5bac1);
+}
+
+/* ---------- buttons ---------- */
+
+.tunnel-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none;
+  height: 32px; min-width: 60px; padding: 2px 16px; margin: 0;
+  border: none; border-radius: 4px;
+  font: inherit; font-size: 14px; font-weight: 500; line-height: 16px; white-space: nowrap;
+  cursor: pointer; user-select: none;
+  transition: background-color .17s ease, color .17s ease;
+}
+.tunnel-btn:disabled { opacity: .5; cursor: not-allowed; }
+.tunnel-btn--small { height: 26px; min-width: 0; padding: 2px 10px; font-size: 13px; }
+.tunnel-btn--brand { background: var(--brand-500, #5865f2); color: var(--white-500, #fff); }
+.tunnel-btn--brand:hover:not(:disabled) { background: var(--brand-560, #4752c4); }
+.tunnel-btn--brand:active:not(:disabled) { background: var(--brand-600, #3c45a5); }
+.tunnel-btn--secondary { background: var(--button-secondary-background, #4e5058); color: var(--white-500, #fff); }
+.tunnel-btn--secondary:hover:not(:disabled) { background: var(--button-secondary-background-hover, #6d6f78); }
+.tunnel-btn--danger { background: var(--button-danger-background, #da373c); color: var(--white-500, #fff); }
+.tunnel-btn--danger:hover:not(:disabled) { background: var(--button-danger-background-hover, #a12828); }
+.tunnel-btn--ghost { background: transparent; color: var(--interactive-normal, #b5bac1); min-width: 0; }
+.tunnel-btn--ghost:hover:not(:disabled) { background: var(--background-modifier-hover, rgba(78, 80, 88, .3)); color: var(--interactive-hover, #dbdee1); }
+.tunnel-btn--link { background: transparent; color: var(--text-normal, #dbdee1); min-width: 0; }
+.tunnel-btn--link:hover:not(:disabled) { text-decoration: underline; }
+
+/* ---------- call-bar plate ---------- */
+
+.tunnel-plate {
+  display: flex; align-items: center; gap: 8px;
+  min-height: 36px; margin: 0 0 8px; padding: 4px 10px 4px 4px;
+  border-radius: 8px;
+  background: var(--background-modifier-hover, rgba(78, 80, 88, .3));
+  color: var(--text-normal, #dbdee1);
+  font-size: 13px; line-height: 16px;
+  animation: tunnel-fade-in .17s ease-out;
+}
+.tunnel-plate[aria-busy="true"] .tunnel-plate-controls { opacity: .7; }
+.tunnel-plate-shield {
+  display: flex; align-items: center; justify-content: center; flex: none;
+  width: 26px; height: 26px; padding: 0; margin: 0; border: none; border-radius: 4px;
+  background: transparent; color: var(--interactive-normal, #b5bac1); cursor: pointer;
+  transition: background-color .17s ease;
+}
+.tunnel-plate-shield:hover { background: var(--background-modifier-selected, rgba(78, 80, 88, .6)); }
+.tunnel-plate-shield[data-dot="grey"] > .tunnel-icon { color: var(--interactive-normal, #b5bac1); }
+.tunnel-plate-label { flex: none; font-weight: 600; color: var(--header-primary, #f2f3f5); }
+/* The strategy dropdown takes all the free width, like Discord's full-width call buttons below the plate: no dead gap at any panel width. */
+.tunnel-plate-controls { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; transition: opacity .17s ease; }
+.tunnel-plate-select { flex: 1 1 auto; min-width: 64px; }
+.tunnel-plate-select .tunnel-select { width: 100%; height: 28px; padding: 0 22px 0 8px; font-size: 13px; }
+.tunnel-plate-select .tunnel-select-chevron { right: 6px; }
+.tunnel-plate-status { display: flex; align-items: center; gap: 4px; flex: none; }
+.tunnel-ping { font-size: 12px; font-weight: 500; color: var(--text-muted, #949ba4); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tunnel-plate-message { flex: 1 1 auto; min-width: 0; font-size: 12px; color: var(--text-muted, #949ba4); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tunnel-plate-message:empty, .tunnel-ping:empty { display: none; }
+/* Narrow Discord sidebar: the ping would be cut off; the dot alone still shows the state (the ping stays in the popout).
+   A query container has no content-based width, so the width is stated: in a parent that does not stretch its children
+   the plate would otherwise collapse to its padding. The query measures the content box (the plate's outer width - 14px). */
+.tunnel-plate { container-type: inline-size; width: 100%; }
+@container (max-width: 260px) { .tunnel-plate .tunnel-ping { display: none; } }
+/* Classic 240px sidebar and narrower: with the 8px rhythm the Russian "service not running" message is cut off and,
+   narrower still, the dropdown runs under the dot, so back to a compact 4px one.
+   A container query cannot restyle the container itself, so the plate's own gap is taken back with margins. */
+@container (max-width: 232px) {
+  .tunnel-plate .tunnel-plate-label { margin: 0 -4px; }
+  .tunnel-plate .tunnel-plate-status { margin-left: -4px; }
+  .tunnel-plate .tunnel-plate-controls { gap: 4px; }
+  .tunnel-plate .tunnel-plate-select { min-width: 56px; }
+  .tunnel-plate .tunnel-plate-select .tunnel-select { padding: 0 18px 0 6px; }
+  .tunnel-plate .tunnel-plate-select .tunnel-select-chevron { right: 4px; }
+}
+/* Narrowest sidebar: the message still does not fit next to the label; the shield already says whose message it is. */
+@container (max-width: 208px) { .tunnel-plate--down .tunnel-plate-label { display: none; } }
+.tunnel-plate--down .tunnel-plate-controls { display: none; }
+
+/* ---------- user-area shield and floating button ---------- */
+
+.tunnel-shield {
+  position: relative;
+  display: flex; align-items: center; justify-content: center; flex: none;
+  width: 32px; height: 32px; padding: 0; margin: 0; border: none; border-radius: 4px;
+  background: transparent; color: var(--interactive-normal, #b5bac1);
+  cursor: pointer;
+  transition: background-color .17s ease, color .17s ease;
+}
+.tunnel-shield:hover, .tunnel-shield[aria-expanded="true"] { background: var(--background-modifier-selected, rgba(78, 80, 88, .6)); color: var(--interactive-hover, #dbdee1); }
+.tunnel-shield[data-probing="true"] > .tunnel-icon { animation: tunnel-pulse 1.2s ease-in-out infinite; }
+.tunnel-shield-badge { display: none; }
+
+.tunnel-floating {
+  position: fixed; left: 20px; bottom: 76px; z-index: 1001; /* floating.js moves it right above the user panel when it finds one */
+  display: flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; padding: 0; margin: 0; border: none; border-radius: 50%;
+  background: var(--background-floating, #111214); color: var(--interactive-normal, #b5bac1);
+  box-shadow: var(--elevation-high, 0 8px 16px rgba(0, 0, 0, .24));
+  cursor: pointer;
+  transition: transform .17s ease, background-color .17s ease;
+}
+.tunnel-floating:hover { transform: scale(1.08); background: var(--background-secondary, #2b2d31); }
+
+/* ---------- popout ---------- */
+
+/* Stacking (all appended to <body>, after Discord's #app-mount):
+     floating button 1001 - above the app, below Discord's layer container (z-index 1002: popouts, modals, tooltips);
+     popout 1002          - a peer of Discord's own popouts; it closes itself when focus moves to anything of Discord's
+                            (popout.js), so it does not stay on top of a Discord modal;
+     confirm modal 1005, toasts 1010 - ours, short-lived, above the popout. */
+.tunnel-popout {
+  position: fixed; z-index: 1002;
+  display: flex; flex-direction: column;
+  overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+  border-radius: 8px;
+  background: var(--background-floating, #111214);
+  color: var(--text-normal, #dbdee1);
+  box-shadow: var(--elevation-high, 0 8px 16px rgba(0, 0, 0, .24));
+  font-size: 14px; line-height: 18px;
+  transform-origin: bottom center;
+  animation: tunnel-pop .15s cubic-bezier(.2, .9, .3, 1.1);
+  outline: none;
+}
+.tunnel-popout[aria-busy="true"] { cursor: progress; }
+.tunnel-part[hidden] { display: none; }
+.tunnel-part + .tunnel-part:not([hidden]) { border-top: 1px solid var(--background-modifier-accent, rgba(78, 80, 88, .48)); }
+.tunnel-part--header + .tunnel-part--main { border-top: none !important; }
+
+.tunnel-popout-header { padding: 16px 16px 8px; }
+/* No service, so the header is all there is: the same padding below it as above. */
+.tunnel-part--header:has(+ .tunnel-part--main[hidden]) .tunnel-popout-header { padding-bottom: 16px; }
+.tunnel-popout-title { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.tunnel-popout-mark { display: flex; color: var(--interactive-normal, #b5bac1); }
+.tunnel-popout-name {
+  font-family: var(--font-display, var(--font-primary, sans-serif));
+  font-size: 16px; font-weight: 700; line-height: 20px; color: var(--header-primary, #f2f3f5);
+}
+.tunnel-popout-status { display: flex; align-items: baseline; gap: 8px; font-size: 14px; color: var(--text-normal, #dbdee1); }
+.tunnel-popout-status .tunnel-dot { transform: translateY(-1px); }
+.tunnel-popout-sub { margin: 4px 0 0 16px; font-size: 12px; color: var(--text-muted, #949ba4); }
+
+.tunnel-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; }
+.tunnel-row--main { padding-top: 8px; }
+.tunnel-row--compact { padding: 8px 0 0; }
+.tunnel-row-text { min-width: 0; }
+.tunnel-row-title { font-size: 14px; font-weight: 500; color: var(--header-primary, #f2f3f5); }
+.tunnel-row-title--small { font-size: 13px; color: var(--header-secondary, #b5bac1); }
+.tunnel-row-hint { margin-top: 2px; font-size: 12px; line-height: 16px; color: var(--text-muted, #949ba4); overflow-wrap: anywhere; }
+.tunnel-row--compact .tunnel-select-wrap { width: 140px; }
+.tunnel-text-danger { color: var(--text-danger, var(--status-danger, #f23f43)); }
+
+.tunnel-section { padding: 12px 16px; }
+.tunnel-section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 26px; margin-bottom: 6px; }
+.tunnel-section-title {
+  margin: 0; font-size: 12px; font-weight: 600; line-height: 16px;
+  text-transform: uppercase; letter-spacing: .02em;
+  color: var(--header-secondary, #b5bac1);
+}
+.tunnel-section--danger .tunnel-section-title { color: var(--text-danger, var(--status-danger, #f23f43)); }
+
+.tunnel-strategies {
+  display: flex; flex-direction: column; gap: 2px;
+  max-height: 220px; overflow-y: auto; margin: -2px -8px -10px; padding: 2px 4px 0; /* the padding is room for the rows' focus ring */
+  scroll-padding-bottom: 18px;
+}
+/* More rows below: the row at the edge fades out instead of being cut in half. The fade is the list's last item and
+   sticks to the bottom edge, so at the end of the list it lies under the last row and hides nothing. */
+.tunnel-strategies::after {
+  content: ""; position: sticky; bottom: 0; flex: none; height: 16px; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--background-floating, #111214));
+}
+/* Discord's thin scrollbar, also for the popout itself when the window is too low for it. */
+.tunnel-strategies::-webkit-scrollbar, .tunnel-popout::-webkit-scrollbar { width: 8px; }
+.tunnel-strategies::-webkit-scrollbar-thumb, .tunnel-popout::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 4px; background: var(--scrollbar-thin-thumb, #1a1b1e) padding-box; }
+/* Discord's thumb colour is tuned for the sidebar and all but disappears on the darker floating background: it is moved
+   towards the icon colour (the line above stays as the fallback). */
+.tunnel-strategies::-webkit-scrollbar-thumb, .tunnel-popout::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--scrollbar-thin-thumb, #1a1b1e), var(--interactive-normal, #b5bac1) 35%) padding-box; }
+.tunnel-strategies::-webkit-scrollbar-track, .tunnel-popout::-webkit-scrollbar-track { background: transparent; }
+
+.tunnel-strategy {
+  display: flex; align-items: center; gap: 10px; flex: none; width: 100%;
+  min-height: 32px; padding: 6px 8px; margin: 0;
+  border: none; border-radius: 4px;
+  background: transparent; color: var(--interactive-normal, #b5bac1);
+  font: inherit; font-size: 14px; font-weight: 500; text-align: left;
+  cursor: pointer;
+  transition: background-color .17s ease, color .17s ease;
+}
+.tunnel-strategy:hover:not(:disabled) { background: var(--background-modifier-hover, rgba(78, 80, 88, .3)); color: var(--interactive-hover, #dbdee1); }
+.tunnel-strategy[aria-checked="true"] { background: var(--background-modifier-selected, rgba(78, 80, 88, .6)); color: var(--interactive-active, #fff); }
+.tunnel-strategy:disabled { cursor: default; }
+.tunnel-strategy[data-outcome="unsupported"] { opacity: .45; cursor: not-allowed; }
+.tunnel-radio {
+  position: relative; flex: none; width: 16px; height: 16px; border-radius: 50%;
+  border: 2px solid var(--interactive-normal, #b5bac1);
+  transition: border-color .17s ease;
+}
+.tunnel-strategy[aria-checked="true"] .tunnel-radio { border-color: var(--brand-500, #5865f2); }
+.tunnel-strategy[aria-checked="true"] .tunnel-radio::after {
+  content: ""; position: absolute; inset: 2px; border-radius: 50%; background: var(--brand-500, #5865f2);
+}
+/* A long name wraps instead of being cut off: "general (FAKE TLS AUTO)", "... AUTO ALT)", "... AUTO ALT2)" differ only at the end. */
+.tunnel-strategy-name { flex: 1 1 auto; min-width: 0; line-height: 16px; overflow-wrap: anywhere; }
+.tunnel-strategy-result { flex: none; font-size: 12px; font-weight: 500; color: var(--text-muted, #949ba4); font-variant-numeric: tabular-nums; }
+.tunnel-strategy[data-outcome="ok"] .tunnel-strategy-result { color: var(--text-positive, var(--status-positive, #23a55a)); }
+.tunnel-strategy[data-outcome="partial"] .tunnel-strategy-result { color: var(--text-warning, var(--status-warning, #f0b232)); }
+.tunnel-strategy[data-outcome="fail"] .tunnel-strategy-result { color: var(--text-danger, var(--status-danger, #f23f43)); }
+.tunnel-strategy-result--running { animation: tunnel-pulse 1.2s ease-in-out infinite; }
+
+.tunnel-probe { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 112px; }
+.tunnel-probe-text { font-size: 12px; font-weight: 500; color: var(--text-normal, #dbdee1); font-variant-numeric: tabular-nums; }
+.tunnel-probe-bar { position: relative; width: 112px; height: 4px; overflow: hidden; border-radius: 2px; background: var(--background-modifier-accent, rgba(78, 80, 88, .48)); }
+.tunnel-probe-fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: var(--brand-500, #5865f2); transition: width .3s ease; }
+
+.tunnel-conflict { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; }
+.tunnel-conflict-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--header-primary, #f2f3f5); }
+
+.tunnel-update-available { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 14px; font-weight: 500; color: var(--header-primary, #f2f3f5); }
+
+.tunnel-popout-footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; background: var(--background-secondary-alt, #232428); }
+.tunnel-popout-version { font-size: 12px; color: var(--text-muted, #949ba4); }
+
+/* ---------- toast and confirm modal ---------- */
+
+.tunnel-toasts {
+  position: fixed; left: 50%; top: 40px; z-index: 1010; transform: translateX(-50%); /* top centre: clear of the chat input */
+  display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none;
+}
+.tunnel-toast {
+  display: flex; align-items: center; gap: 8px; max-width: 420px;
+  padding: 10px 14px; border-radius: 8px;
+  background: var(--background-floating, #111214); color: var(--text-normal, #dbdee1);
+  box-shadow: var(--elevation-high, 0 8px 16px rgba(0, 0, 0, .24));
+  font-size: 14px; font-weight: 500; line-height: 18px;
+  animation: tunnel-toast-in .2s cubic-bezier(.2, .9, .3, 1.1);
+  transition: opacity .2s ease, transform .2s ease;
+}
+.tunnel-toast-icon { display: flex; color: var(--brand-500, #5865f2); }
+/* Discord's failure toast: a red round mark instead of the shield. */
+.tunnel-toast--error .tunnel-toast-icon {
+  flex: none; width: 16px; height: 16px; align-items: center; justify-content: center; border-radius: 50%;
+  background: var(--status-danger, #f23f43); color: var(--white-500, #fff);
+}
+.tunnel-toast--leaving { opacity: 0; transform: translateY(-8px); }
+
+.tunnel-layer--modal { position: fixed; inset: 0; z-index: 1005; display: flex; align-items: center; justify-content: center; }
+.tunnel-backdrop { position: absolute; inset: 0; background: var(--black-500, #000); opacity: .7; animation: tunnel-backdrop-in .15s ease-out; }
+.tunnel-modal {
+  position: relative; width: 440px; max-width: calc(100vw - 32px);
+  border-radius: 8px; overflow: hidden;
+  background: var(--modal-background, var(--background-primary, #313338));
+  box-shadow: var(--elevation-high, 0 8px 16px rgba(0, 0, 0, .24));
+  animation: tunnel-pop .2s cubic-bezier(.2, .9, .3, 1.1);
+}
+.tunnel-modal-body { padding: 16px; }
+.tunnel-modal-title {
+  display: flex; align-items: center; gap: 8px; margin: 0 0 12px;
+  font-family: var(--font-display, var(--font-primary, sans-serif));
+  font-size: 20px; font-weight: 600; line-height: 24px; color: var(--header-primary, #f2f3f5);
+}
+.tunnel-modal-title .tunnel-icon { color: var(--brand-500, #5865f2); }
+.tunnel-modal-text { margin: 0; font-size: 16px; line-height: 20px; color: var(--text-normal, #dbdee1); }
+.tunnel-modal-footer {
+  display: flex; justify-content: flex-end; gap: 8px; padding: 16px;
+  background: var(--modal-footer-background, var(--background-secondary, #2b2d31));
+}
+
+/* ---------- motion ---------- */
+
+@keyframes tunnel-pop { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
+@keyframes tunnel-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes tunnel-backdrop-in { from { opacity: 0; } to { opacity: .7; } }
+@keyframes tunnel-toast-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes tunnel-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tunnel-plate, .tunnel-popout, .tunnel-toast, .tunnel-modal, .tunnel-backdrop,
+  .tunnel-shield > .tunnel-icon, .tunnel-strategy-result--running { animation: none !important; }
+  .tunnel-switch-knob, .tunnel-probe-fill { transition: none; }
+}

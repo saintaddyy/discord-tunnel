@@ -1,0 +1,1 @@
+{"id":12,"cmd":"reportProbeResult","args":{"probeId":"p-1","checks":[{"targetId":"api","ok":true,"latencyMs":120,"bytes":35},{"targetId":"download","ok":true,"latencyMs":640,"bytes":65536},{"targetId":"gateway","ok":true,"latencyMs":95,"bytes":0},{"targetId":"cdn","ok":false,"bytes":0,"error":"timeout"},{"targetId":"updates","ok":true,"latencyMs":210,"bytes":12034}]}}

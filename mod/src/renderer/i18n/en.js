@@ -1,0 +1,98 @@
+'use strict';
+// English strings. Keys must match ru.js exactly (test: "ru and en have the same keys").
+module.exports = {
+  title: 'Tunnel',
+  plateLabel: 'Bypass',
+  close: 'Close',
+  pingMs: '{ms} ms',
+  serviceDownShort: 'Service not running',
+  connectingShort: 'Connecting…',
+
+  // Status lines (statusView.describeStatus keys)
+  serviceNotRunning: 'Tunnel service is not running. Open Tunnel and press Repair.',
+  connecting: 'Connecting to the Tunnel service…',
+  on: 'On · {strategy} · {ping} ms',
+  onNoPing: 'On · {strategy}',
+  off: 'Bypass is off',
+  starting: 'Starting…',
+  probing: 'Testing strategies… {done}/{total}',
+  discordNotRunning: 'Discord is not running',
+  manualOff: 'Turned off by you',
+  noInternet: 'No internet connection — this is not a blocking problem',
+  dnsProblem: 'DNS is not answering. Turn on Secure DNS in your browser or Windows network settings.',
+  noWorkingStrategy: 'No strategy works right now. Try Auto again later.',
+  conflict: 'Another bypass program is in the way: {names}',
+  filesMissing: 'zapret files are missing — your antivirus probably quarantined them. Open Tunnel and press Repair.',
+  winwsExited: 'The bypass process stopped unexpectedly',
+  noStrategySelected: 'No strategy selected — press Auto',
+  updateNeedsNewerTunnel: 'The new zapret version needs a newer Tunnel',
+
+  // Controls
+  toggleOn: 'Turn bypass on',
+  toggleOff: 'Turn bypass off',
+  strategy: 'Strategy',
+  auto: 'Auto',
+  autoRunning: 'Testing {done}/{total}',
+  autoHint: 'Test every strategy and pick the fastest one',
+  autoConfirmDuringCall: 'You are in a call. Testing strategies will interrupt the call for about a minute. Continue?',
+  confirmYes: 'Continue',
+  confirmNo: 'Cancel',
+  failover: 'Switch strategy automatically',
+  failoverHint: 'If voice drops for more than 10 seconds, try the next working strategy',
+  lastResult: '{passed}/{total} · {latency} ms',
+  lastResultNoLatency: '{passed}/{total}',
+  notTested: 'not tested',
+  unsupported: 'not supported',
+  current: 'Current',
+
+  // Updates
+  updates: 'zapret updates',
+  zapretVersion: 'Version {version}',
+  zapretVersionUnknown: 'Version unknown',
+  updateAvailable: 'Version {version} is available',
+  updateInstall: 'Install',
+  updateCheck: 'Check',
+  updateMode: 'Updates',
+  updateModeOffer: 'Ask me',
+  updateModeAuto: 'Automatic',
+  updateNotApproved: 'Version {version} has not been approved for Tunnel yet',
+  update_idle: 'You have the latest approved version',
+  update_downloading: 'Downloading…',
+  update_installing: 'Installing…',
+  update_needsNewerTunnel: 'This update needs a newer Tunnel',
+  update_failed: 'The last update failed; the previous version is kept',
+  update_notConfigured: 'Updates are not set up in this Tunnel build. zapret is updated together with Tunnel.',
+
+  // Conflicts
+  conflicts: 'Programs in the way',
+  stopIt: 'Stop it',
+
+  // Diagnostics
+  diagnostics: 'Diagnostics',
+  diagnosticsSaved: 'Diagnostics archive saved to your desktop',
+  serviceVersion: 'Service {version}',
+
+  // Voice
+  voice: 'Voice',
+  voice_unknown: 'unknown',
+  voice_none: 'not in a call',
+  voice_connecting: 'connecting',
+  voice_connected: 'connected',
+  voice_disconnected: 'disconnected',
+  voice_noRoute: 'no route',
+
+  // Errors (err_<code>)
+  err_badRequest: 'The request was refused',
+  err_unknownCommand: 'This Tunnel service is too old for this action',
+  err_unknownStrategy: 'This strategy no longer exists',
+  err_rateLimited: 'Too fast — wait a couple of seconds',
+  err_busy: 'Tunnel is busy, try again in a moment',
+  err_callActive: 'Finish the call first',
+  err_notAvailable: 'Not available right now',
+  err_conflict: 'Another bypass program is running — stop it first',
+  err_discordNotRunning: 'Discord is not running',
+  err_internal: 'Something went wrong inside Tunnel',
+  err_notAllowed: 'This action is not allowed here',
+  err_notConnected: 'No connection to the Tunnel service',
+  err_unknown: 'Something went wrong',
+};

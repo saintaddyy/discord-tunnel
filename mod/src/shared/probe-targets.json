@@ -1,0 +1,10 @@
+[
+  {"id":"api","url":"https://discord.com/api/v10/gateway","kind":"httpGet","minBytes":0,"isControl":false},
+  {"id":"download","url":"https://discord.com/api/downloads/distributions/app/installers/latest?channel=stable&platform=win&arch=x64","kind":"httpGet","minBytes":65536,"isControl":false},
+  {"id":"gateway","url":"wss://gateway.discord.gg/?v=10&encoding=json","kind":"webSocketHello","minBytes":0,"isControl":false,
+   "modUrl":"https://gateway.discord.gg/?v=10&encoding=json"},
+  {"id":"cdn","url":"https://cdn.discordapp.com/embed/avatars/0.png","kind":"httpGet","minBytes":0,"isControl":false},
+  {"id":"updates","url":"https://updates.discord.com/distributions/app/manifests/latest?channel=stable&platform=win&arch=x64","kind":"httpGet","minBytes":0,"isControl":false},
+  {"id":"control-ya","url":"https://ya.ru/","kind":"httpGet","minBytes":0,"isControl":true},
+  {"id":"control-gstatic","url":"https://www.gstatic.com/generate_204","kind":"httpGet","minBytes":0,"isControl":true}
+]

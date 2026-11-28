@@ -1,0 +1,18 @@
+bin/
+obj/
+artifacts/
+.worktrees/
+*.user
+.vs/
+mod/node_modules/
+mod/dist/
+.env
+TestResults/
+# Fixtures are data: a folder named bin or obj inside them is committed like any other
+!tests/fixtures/**/bin/
+!tests/fixtures/**/obj/
+# Any other node_modules (a stray npm install at the root or in a tool folder)
+node_modules/
+*.log
+# A diagnostics zip holds the PC name, the Windows user name and its SID: never commit one
+Tunnel-diagnostics-*.zip

@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/banner.png" width="100%" alt="Tunnel — Discord без блокировок, переключатель прямо в окне звонка">
+<img src="docs/images/banner-anim.gif" width="100%" alt="Tunnel — Discord без блокировок, переключатель прямо в окне звонка">
 
 [![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-0078D6)](#как-установить)
 [![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)](#для-разработчиков)

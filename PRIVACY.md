@@ -10,7 +10,9 @@ Tunnel does not collect, store or transfer personal data to the author or to any
 
 - Discord's servers (`discord.com`, `gateway.discord.gg`, `cdn.discordapp.com`, `updates.discord.com`): to pick a working strategy, and once a minute to `discord.com` while the bypass is on. These requests carry no cookies and are not made on behalf of your Discord account.
 - Two control sites (`ya.ru`, `www.gstatic.com`): to tell blocking from a lost internet connection, at the same times. No cookies.
-- GitHub (`api.github.com`, `raw.githubusercontent.com`, `github.com`): to check for zapret updates at most once a day and when you press **Check**, and to download an approved update when it is installed. The requests carry only the program name and version (`Tunnel-Updater/1.0.0`).
+- GitHub (`github.com`, redirected to its file host `*.githubusercontent.com`): during Install, and during Repair when the zapret files are missing or changed, the installer downloads the pinned zapret release zip from Flowseal's release page (`github.com/Flowseal/zapret-discord-youtube`). Tunnel.exe does not contain zapret, so the install needs internet access.
+- GitHub (`api.github.com`, `raw.githubusercontent.com`, `github.com`): to check for zapret updates at most once a day and when you press **Check**, and to download an approved update when it is installed.
+- All GitHub requests carry only the program name and version (`Tunnel-Updater/1.0.1`).
 
 Every one of these services sees your IP address, as with any website you open. Their own privacy policies apply.
 
@@ -32,7 +34,9 @@ Tunnel не собирает, не хранит и не передаёт пер�
 
 - Серверы Discord (`discord.com`, `gateway.discord.gg`, `cdn.discordapp.com`, `updates.discord.com`) — при подборе стратегии и раз в минуту к `discord.com`, пока обход включён. Без cookies и не от имени вашего аккаунта Discord.
 - Два контрольных сайта (`ya.ru`, `www.gstatic.com`) — в те же моменты, чтобы отличить блокировку от пропавшего интернета. Без cookies.
-- GitHub (`api.github.com`, `raw.githubusercontent.com`, `github.com`) — проверка обновлений zapret не чаще раза в сутки и по кнопке «Проверить», скачивание одобренного обновления при установке. В запросах только название и версия программы (`Tunnel-Updater/1.0.0`).
+- GitHub (`github.com`, с перенаправлением на его файловый сервер `*.githubusercontent.com`) — при установке, а при «Восстановить» — если файлов zapret нет или они изменены, установщик скачивает закреплённый архив zapret со страницы релизов Flowseal (`github.com/Flowseal/zapret-discord-youtube`). zapret не входит в Tunnel.exe, поэтому для установки нужен интернет.
+- GitHub (`api.github.com`, `raw.githubusercontent.com`, `github.com`) — проверка обновлений zapret не чаще раза в сутки и по кнопке «Проверить», скачивание одобренного обновления при установке.
+- Во всех запросах к GitHub только название и версия программы (`Tunnel-Updater/1.0.1`).
 
 Каждый из этих сервисов видит ваш IP-адрес, как любой сайт. Действуют их собственные политики конфиденциальности.
 

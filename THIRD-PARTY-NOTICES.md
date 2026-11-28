@@ -2,14 +2,18 @@
 
 Tunnel's own code is licensed under the MIT License (see `LICENSE`). The components below keep their own licenses.
 
-`Tunnel.exe` embeds the unmodified release archive `zapret-discord-youtube-1.10.4.zip` from
-[Flowseal/zapret-discord-youtube](https://github.com/Flowseal/zapret-discord-youtube/releases/tag/1.10.4)
-(SHA-256 `291af673bd0238506f9548e0e94ca0abf244000f4c9a06960544fb01c5f97b34`, approved by the project owner) and unpacks it as is into
-`C:\ProgramData\Tunnel\zapret\1.10.4\`. Tunnel does not modify these files and never runs the `.bat` files.
+**Since 1.0.1, zapret is no longer redistributed inside `Tunnel.exe`.** `Tunnel.exe` contains only Tunnel's own code (and the
+.NET runtime listed below). During Install / Repair it downloads the unmodified release archive
+`zapret-discord-youtube-1.10.4.zip` directly from the upstream release
+[Flowseal/zapret-discord-youtube 1.10.4](https://github.com/Flowseal/zapret-discord-youtube/releases/tag/1.10.4)
+on github.com, accepts it only with the SHA-256 `291af673bd0238506f9548e0e94ca0abf244000f4c9a06960544fb01c5f97b34`
+(approved by the project owner, built into `Tunnel.exe`), and unpacks it as is into `C:\ProgramData\Tunnel\zapret\1.10.4\`.
+Tunnel does not modify these files and never runs the `.bat` files. The zapret files therefore come to the user's PC from
+Flowseal's release under the licenses below, not from Tunnel's release (Tunnel 1.0.0 embedded the same archive).
 
-**This file must travel with `Tunnel.exe`** (same release page, same folder, same message): `Tunnel.exe` is a single file and
-does not unpack any license text onto the PC, so this document is the only place where the notices below reach the person who
-receives the program.
+**This file travels with `Tunnel.exe`** (same release page, same folder, same message): `Tunnel.exe` is a single file and
+does not unpack any license text onto the PC, so this document is where the notices below reach the person who installs the
+program, including the notices of the zapret files the installer downloads on their behalf.
 
 **The 1.10.4 release zip contains no license files.** The license names below were taken from the upstream repositories
 (checked 2026-11-27), not from the zip. Flowseal's `LICENSE.txt` (the MIT text with both copyright lines) is reproduced in
@@ -25,8 +29,8 @@ https://www.gnu.org/licenses/old-licenses/gpl-2.0.txt.
 | Cygwin DLL | `bin\cygwin1.dll` | GNU Lesser General Public License version 3 or later (LGPLv3+) | https://cygwin.com/licensing.html, source: https://cygwin.com/git/ |
 
 Flowseal's `LICENSE.txt` states that the binaries of bol-van's zapret and WinDivert are included unmodified, that their
-copyright notices and licenses are retained, and that the corresponding source code is available at the URLs above. The same
-applies to Tunnel's redistribution. The Cygwin row is not covered by Flowseal's `LICENSE.txt`; its license name comes from the
+copyright notices and licenses are retained, and that the corresponding source code is available at the URLs above. Tunnel
+installs exactly that upstream archive, byte for byte (checked by SHA-256). The Cygwin row is not covered by Flowseal's `LICENSE.txt`; its license name comes from the
 Cygwin project's licensing page.
 
 ## Built into Tunnel.exe and TunnelService.exe

@@ -40,6 +40,6 @@ EN: Discord → shield next to the mic → Diagnostics, or Start → Tunnel → 
 
 - Windows: <!-- 10 / 11, версия / version -->
 - Discord: <!-- Stable / PTB / Canary -->
-- Версия Tunnel / Tunnel version: <!-- внизу окна Tunnel / bottom of the Tunnel window, e.g. "Tunnel 1.0.0 · zapret 1.10.4" -->
+- Версия Tunnel / Tunnel version: <!-- внизу окна Tunnel / bottom of the Tunnel window, e.g. "Tunnel 1.0.1 · zapret 1.10.4" -->
 - Антивирус / Antivirus: <!-- Defender, Kaspersky, ... -->
 - Другие программы обхода / Other bypass tools: <!-- zapret, GoodbyeDPI, VPN, ... -->

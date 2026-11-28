@@ -155,7 +155,7 @@ public sealed class ControlViewModel : ObservableObject, IAsyncDisposable
         private set => Set(ref diagnosticsText, value);
     }
 
-    private static string AppVersion => typeof(ControlViewModel).Assembly.GetName().Version?.ToString(3) ?? "1.0.0";
+    private static string AppVersion => typeof(ControlViewModel).Assembly.GetName().Version?.ToString(3) ?? "1.0.1";
 
     public async Task StartAsync() => await RefreshAsync();
 

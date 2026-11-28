@@ -9,7 +9,9 @@ using Tunnel.App.Views;
 using Tunnel.Contracts;
 using Tunnel.Core.Abstractions;
 using Tunnel.Core.Injection;
+using Tunnel.Core.Strategies;
 using Tunnel.Platform.Security;
+using Tunnel.Platform.Signing;
 using Tunnel.Platform.Services;
 using Tunnel.Platform.Users;
 using Tunnel.Platform.Zapret;
@@ -94,7 +96,8 @@ public partial class App : Application
         bool elevated, bool repair, Window window, Action close, Action<Action> ui)
     {
         IUserContext users = new UserContext();
-        var installer = new Installer(paths, new EmbeddedPayload(), new Defender(), service, new DiscordCloser(), new DiscordLauncher(),
+        var zapret = new ZapretSetup(paths, new ZapretDownloader(), new AuthenticodeVerifier(), new StrategyCatalog());
+        var installer = new Installer(paths, new EmbeddedPayload(), zapret, new Defender(), service, new DiscordCloser(), new DiscordLauncher(),
             new Shortcuts(), users, () => new PipeControlClient(paths), FolderAcl.ApplyLocked, FolderAcl.IsLocked, TimeProvider.System);
 
         InteractiveUserInfo? user = null;
@@ -114,7 +117,20 @@ public partial class App : Application
             }
         };
         return new InstallViewModel(installer, detect, locate, message => ConfirmDialog.Ask(window, strings, message), strings, elevated,
-            elevator, repair, close, ui);
+            elevator, repair, close, ui, pickZip: () => PickZip(window, strings));
+    }
+
+    /// <summary>"Choose a downloaded archive": a zapret release zip the user got by other means (checked by SHA-256 afterwards).</summary>
+    private static string? PickZip(Window owner, Strings strings)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = strings["PickZapretZipTitle"],
+            Filter = "zapret-discord-youtube (*.zip)|*.zip",
+            CheckFileExists = true,
+            Multiselect = false,
+        };
+        return dialog.ShowDialog(owner) == true ? dialog.FileName : null;
     }
 
     private static Uninstaller CreateUninstaller(TunnelPaths paths, IServiceInstaller service)

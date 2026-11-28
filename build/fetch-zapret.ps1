@@ -4,6 +4,8 @@
 
 .DESCRIPTION
   The zip is data only: this script never extracts or runs anything from it.
+  Since 1.0.1 package.ps1 runs it as a build-time check only (the release exists at the address the installer downloads
+  from and its hash is the approved one); the zip is no longer embedded in Tunnel.exe.
   Exit codes:
     0  downloaded, hash matches the GitHub digest (if any) and approved-versions.json
     1  failure (network, digest mismatch, hash differs from approved-versions.json, bad version)

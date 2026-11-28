@@ -9,7 +9,7 @@ internal static class UpdaterHttp
     /// <summary>Cap for the small JSON documents (release API, approved list).</summary>
     public const int MaxJsonBytes = 1_000_000;
 
-    public static string UserAgentValue { get; } = "Tunnel-Updater/" + (typeof(UpdaterHttp).Assembly.GetName().Version?.ToString(3) ?? "1.0.0");
+    public static string UserAgentValue { get; } = "Tunnel-Updater/" + (typeof(UpdaterHttp).Assembly.GetName().Version?.ToString(3) ?? "1.0.1");
 
     public static HttpRequestMessage Get(Uri uri, string? accept = null)
     {

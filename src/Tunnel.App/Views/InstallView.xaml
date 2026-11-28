@@ -187,6 +187,8 @@
                         <ProgressBar Style="{StaticResource DiscordProgress}" Value="{Binding ProgressValue, Mode=OneWay}" Maximum="100" />
                         <TextBlock Text="{Binding ProbeText}" Style="{StaticResource MutedText}" Margin="0,8,0,0"
                                    Visibility="{Binding ProbeText, Converter={StaticResource Empty}}" />
+                        <TextBlock Text="{Binding DownloadText}" Style="{StaticResource MutedText}" Margin="0,8,0,0"
+                                   Visibility="{Binding DownloadText, Converter={StaticResource Empty}}" />
                         <ItemsControl ItemsSource="{Binding Steps}" ItemTemplate="{StaticResource StepTemplate}" Margin="0,16,0,0" Focusable="False" />
                     </StackPanel>
                 </Border>
@@ -266,9 +268,16 @@
                     </StackPanel>
                 </Border>
 
+                <!-- On its own row: with "Try again" and "Close" beside it the three buttons are wider than the 480 px window
+                     (about 490 px in Russian), and a right-aligned row loses its left edge. -->
+                <Button Style="{StaticResource SecondaryButton}" Command="{Binding PickZipCommand}" Content="{Binding S[PickZapretZip]}"
+                        HorizontalAlignment="Right" Margin="0,0,0,8"
+                        Visibility="{Binding ShowZapretActions, Converter={StaticResource Vis}}" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                     <Button Style="{StaticResource SecondaryButton}" Command="{Binding BackCommand}" Content="{Binding S[TryAgain]}" Margin="0,0,8,0"
-                            Visibility="{Binding IsFailed, Converter={StaticResource Vis}}" />
+                            Visibility="{Binding ShowBack, Converter={StaticResource Vis}}" />
+                    <Button Style="{StaticResource SecondaryButton}" Command="{Binding RetryCommand}" Content="{Binding S[TryAgain]}" Margin="0,0,8,0"
+                            Visibility="{Binding ShowZapretActions, Converter={StaticResource Vis}}" />
                     <Button Style="{StaticResource BrandButton}" Command="{Binding CloseCommand}" Content="{Binding S[Close]}" />
                 </StackPanel>
             </StackPanel>

@@ -60,5 +60,5 @@ public sealed record ControllerDeps(
 
     public LifecycleOptions Lifecycle { get; init; } = new();
 
-    public string ServiceVersion { get; init; } = typeof(ControllerDeps).Assembly.GetName().Version?.ToString(3) ?? "1.0.0";
+    public string ServiceVersion { get; init; } = typeof(ControllerDeps).Assembly.GetName().Version?.ToString(3) ?? "1.0.1";
 }

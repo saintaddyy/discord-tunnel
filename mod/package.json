@@ -1,6 +1,6 @@
 {
   "name": "tunnel-mod",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "type": "commonjs",
   "description": "Tunnel panel for Discord desktop (loader, main process, preload, renderer)",

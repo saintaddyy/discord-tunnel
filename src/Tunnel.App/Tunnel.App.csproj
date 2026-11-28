@@ -33,8 +33,9 @@
   <!-- Installer payload (M12, build/package.ps1): only when TunnelPayloadDir is passed. Names are the EmbeddedPayload contract. -->
   <ItemGroup Condition="'$(TunnelPayloadDir)' != ''">
     <EmbeddedResource Include="$(TunnelPayloadDir)\TunnelService.exe" LogicalName="payload/TunnelService.exe" />
-    <EmbeddedResource Include="$(TunnelPayloadDir)\zapret.zip" LogicalName="payload/zapret.zip" />
+    <!-- No zapret zip (1.0.1): the installer downloads it from flowseal's release and checks it against zapret.sha256. -->
     <EmbeddedResource Include="$(TunnelPayloadDir)\zapret.version" LogicalName="payload/zapret.version" />
+    <EmbeddedResource Include="$(TunnelPayloadDir)\zapret.sha256" LogicalName="payload/zapret.sha256" />
     <EmbeddedResource Include="$(TunnelPayloadDir)\mod.zip" LogicalName="payload/mod.zip" />
   </ItemGroup>
 

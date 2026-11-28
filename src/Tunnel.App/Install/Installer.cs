@@ -24,11 +24,14 @@ public interface IInstaller
 
 /// <summary>
 /// Install / Repair (spec 7.4), run by the elevated Tunnel.exe. Order: close Discord (asked) → Defender exclusion for the zapret
-/// folder → create + lock <c>%ProgramData%\Tunnel</c> (purging a pre-existing, unlocked folder) → stop the old service → copy
-/// service, app and zapret → mod into the user's profile (impersonated) → config → register + start the service + shortcut →
-/// conflict check (pauses) → probe → patch index.js (impersonated) → start Discord. Running it again is Repair (idempotent).
+/// folder → create + lock <c>%ProgramData%\Tunnel</c> (purging a pre-existing, unlocked folder) → download, verify and unpack the
+/// pinned zapret release into the staging folder (skipped when that version is installed intact; see <see cref="ZapretSetup"/>)
+/// → stop the old service → copy service and app, swap zapret in → mod into the user's profile (impersonated) → config →
+/// register + start the service + shortcut → conflict check (pauses) → probe → patch index.js (impersonated) → start Discord.
+/// The download comes before the old service is stopped: without internet a Repair fails with the old install still running.
+/// Running it again is Repair (idempotent).
 /// </summary>
-public sealed class Installer(TunnelPaths paths, IPayload payload, IDefender defender, IServiceInstaller svc, IDiscordCloser closer,
+public sealed class Installer(TunnelPaths paths, IPayload payload, ZapretSetup zapret, IDefender defender, IServiceInstaller svc, IDiscordCloser closer,
     IDiscordLauncher launcher, IShortcuts shortcuts, IUserContext users, Func<IControlClient> client, Action<string> applyFolderAcl,
     Func<string, bool> isFolderLocked, TimeProvider time, string? ownExePath = null, Action<string>? log = null) : IInstaller
 {
@@ -91,29 +94,64 @@ public sealed class Installer(TunnelPaths paths, IPayload payload, IDefender def
             return FailEarly(folderError.Code, defenderAdded, nameof(InstallStep.CreateFolder), folderError.Error);
         rootIsOurs = true;
 
+        string zapretVersion, zapretSha;
+        bool zapretStaged;
         try
         {
-            if (svc.Exists())
-                svc.Stop();
-        }
-        catch (Exception e) when (e is InvalidOperationException or System.ServiceProcess.TimeoutException or System.ComponentModel.Win32Exception)
-        {
-            return FailEarly(InstallErrors.Service, defenderAdded, "StopService", e);
-        }
-
-        Report(progress, InstallStep.CopyFiles);
-        try
-        {
-            ResetStaging();
-            CopyFiles();
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
-        {
-            return FailEarly(InstallErrors.CopyFailed, defenderAdded, nameof(InstallStep.CopyFiles), e);
+            zapretVersion = payload.ZapretVersion;
+            zapretSha = payload.ZapretSha256;
         }
         catch (InvalidOperationException e)
         {
-            return FailEarly(InstallErrors.Payload, defenderAdded, nameof(InstallStep.CopyFiles), e);
+            return FailEarly(InstallErrors.Payload, defenderAdded, nameof(InstallStep.DownloadZapret), e);
+        }
+        try
+        {
+            zapretStaged = await zapret.PrepareAsync(zapretVersion, zapretSha, o.ZapretZipPath,
+                onDownload: () => { Report(progress, InstallStep.DownloadZapret); trace("download:zapret"); },
+                new DownloadReporter(progress), ct).ConfigureAwait(false);
+        }
+        catch (ZapretSetupException e)
+        {
+            return FailEarly(e.Code, defenderAdded, nameof(InstallStep.DownloadZapret), e.InnerException ?? e);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            return FailEarly(InstallErrors.Cancelled, defenderAdded, nameof(InstallStep.DownloadZapret), null);
+        }
+
+        try
+        {
+            try
+            {
+                if (svc.Exists())
+                    svc.Stop();
+            }
+            catch (Exception e) when (e is InvalidOperationException or System.ServiceProcess.TimeoutException or System.ComponentModel.Win32Exception)
+            {
+                return FailEarly(InstallErrors.Service, defenderAdded, "StopService", e);
+            }
+
+            Report(progress, InstallStep.CopyFiles);
+            try
+            {
+                ResetStaging();
+                CopyFiles();
+                if (zapretStaged && zapret.Commit(zapretVersion, zapretSha))
+                    trace("extract:zapret");
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
+            {
+                return FailEarly(InstallErrors.CopyFailed, defenderAdded, nameof(InstallStep.CopyFiles), e);
+            }
+            catch (InvalidOperationException e)
+            {
+                return FailEarly(InstallErrors.Payload, defenderAdded, nameof(InstallStep.CopyFiles), e);
+            }
+        }
+        finally
+        {
+            zapret.Discard();
         }
 
         Report(progress, InstallStep.InstallMod);
@@ -299,68 +337,6 @@ public sealed class Installer(TunnelPaths paths, IPayload payload, IDefender def
             trace("copy:app");
         }
         FileReplace.CleanupOldCopies(paths.Root);
-
-        CopyZapret();
-    }
-
-    /// <summary>
-    /// Unpacks the bundled release next to its place and swaps it in unless that version is already there, file for file. So
-    /// Repair brings back files an antivirus removed, and leaves a healthy folder (with its user lists) alone. Everything is
-    /// staged inside the zapret folder: only that folder is covered by the Defender exclusion (decision 16), and the zip
-    /// holds the same files Defender would flag anywhere else.
-    /// </summary>
-    private void CopyZapret()
-    {
-        var versionDir = paths.VersionDir(payload.ZapretVersion);
-        var staging = Path.Combine(paths.ZapretDir, StagingFolderName);
-        Directory.CreateDirectory(paths.ZapretDir);
-        TreeCleaner.DeleteTree(staging);
-        Directory.CreateDirectory(staging);
-        try
-        {
-            var zip = Path.Combine(staging, "zapret.zip");
-            using (var s = payload.ZapretZip())
-                FileReplace.Write(s, zip);
-            var fresh = Path.Combine(staging, "files");
-            SafeZipExtractor.Extract(zip, fresh);
-            if (!ContainsSameFiles(versionDir, fresh))
-            {
-                TreeCleaner.DeleteTree(versionDir);
-                Directory.Move(fresh, versionDir);
-                trace("extract:zapret");
-            }
-        }
-        finally
-        {
-            try
-            {
-                TreeCleaner.DeleteTree(staging);
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-            }
-        }
-    }
-
-    /// <summary>True when every file of <paramref name="fresh"/> is in <paramref name="installed"/> with the same content (more files there are fine).</summary>
-    internal static bool ContainsSameFiles(string installed, string fresh)
-    {
-        if (!Directory.Exists(installed))
-            return false;
-        foreach (var file in Directory.EnumerateFiles(fresh, "*", SearchOption.AllDirectories))
-        {
-            var other = new FileInfo(Path.Combine(installed, Path.GetRelativePath(fresh, file)));
-            if (!other.Exists || other.Attributes.HasFlag(FileAttributes.ReparsePoint) || other.Length != new FileInfo(file).Length
-                || !Hash(file).AsSpan().SequenceEqual(Hash(other.FullName)))
-                return false;
-        }
-        return true;
-
-        static byte[] Hash(string path)
-        {
-            using var s = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-            return System.Security.Cryptography.SHA256.HashData(s);
-        }
     }
 
     /// <summary>Inside the user's impersonation (spec 7.2): the old mod folder goes, the new one is unpacked from the locked staging folder.</summary>
@@ -616,6 +592,12 @@ public sealed class Installer(TunnelPaths paths, IPayload payload, IDefender def
     }
 
     private static void Report(IProgress<InstallProgress> progress, InstallStep step) => progress.Report(new InstallProgress(step, null, null));
+
+    /// <summary>Download bytes as <see cref="InstallStep.DownloadZapret"/> progress.</summary>
+    private sealed class DownloadReporter(IProgress<InstallProgress> progress) : IProgress<DownloadProgress>
+    {
+        public void Report(DownloadProgress value) => progress.Report(new InstallProgress(InstallStep.DownloadZapret, null, null, value));
+    }
 
     private async Task DisposeConnectionAsync()
     {

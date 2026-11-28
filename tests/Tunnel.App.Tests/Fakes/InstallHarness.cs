@@ -33,6 +33,8 @@ public sealed class InstallHarness : IDisposable
     public FakeShortcuts Shortcuts { get; }
     public DirectUserContext Users { get; } = new();
     public FakePayload Payload { get; } = new();
+    public FakeZapretDownloader Downloader { get; } = new();
+    public FakeVerifier Verifier { get; } = new();
     public FakeControlClient Client { get; }
     public FakeTimeProvider Time { get; } = new();
     public string OwnExe { get; }
@@ -80,8 +82,11 @@ public sealed class InstallHarness : IDisposable
         return file;
     }
 
+    /// <summary>The zapret step over the fake downloader, verifier and catalog (no network).</summary>
+    public ZapretSetup Zapret() => new(Paths, Downloader, Verifier, new FakeCatalog());
+
     public Installer CreateInstaller() =>
-        new(Paths, Payload, Defender, Service, Closer, Launcher, Shortcuts, Users, () => Client,
+        new(Paths, Payload, Zapret(), Defender, Service, Closer, Launcher, Shortcuts, Users, () => Client,
             dir =>
             {
                 AclCalls.Add(dir);

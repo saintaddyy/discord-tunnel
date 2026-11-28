@@ -184,11 +184,11 @@ jobs:
 
           ## Установка
 
-          Скачайте ``Tunnel.exe`` и запустите его. Файл не подписан, поэтому Windows SmartScreen может показать «Система Windows защитила ваш компьютер»: нажмите **Подробнее → Выполнить в любом случае**. Сверьте SHA-256 выше. Лицензии компонентов: ``THIRD-PARTY-NOTICES.md``.
+          Скачайте ``Tunnel.exe`` и запустите его. Файл не подписан, поэтому Windows SmartScreen может показать «Система Windows защитила ваш компьютер»: нажмите **Подробнее → Выполнить в любом случае**. Во время установки Tunnel скачивает zapret из релиза Flowseal на GitHub, поэтому нужен интернет. Сверьте SHA-256 выше. Лицензии компонентов: ``THIRD-PARTY-NOTICES.md``.
 
           ## Install
 
-          Download ``Tunnel.exe`` and run it. The file is not code-signed, so Windows SmartScreen may show "Windows protected your PC": click **More info → Run anyway**. Check the SHA-256 above. Third-party licenses: ``THIRD-PARTY-NOTICES.md``.
+          Download ``Tunnel.exe`` and run it. The file is not code-signed, so Windows SmartScreen may show "Windows protected your PC": click **More info → Run anyway**. The installer downloads zapret from Flowseal's GitHub release, so internet access is required. Check the SHA-256 above. Third-party licenses: ``THIRD-PARTY-NOTICES.md``.
           "@
           $path = Join-Path $env:RUNNER_TEMP 'release-notes.md'
           [IO.File]::WriteAllText($path, ($notes -replace "`r`n", "`n"), [Text.UTF8Encoding]::new($false))

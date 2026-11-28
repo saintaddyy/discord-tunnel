@@ -11,7 +11,7 @@ const path = require('node:path');
 const PIPE_PATH = '\\\\.\\pipe\\Tunnel';
 
 /** Sent as hello.modVersion (C# TunnelConstants.ModVersion, mod/package.json "version", golden req-hello.json). */
-const MOD_VERSION = '1.0.0';
+const MOD_VERSION = '1.0.1';
 
 /** The one client-side error code; it never travels on the pipe (no connection to the service). */
 const NOT_CONNECTED = 'notConnected';

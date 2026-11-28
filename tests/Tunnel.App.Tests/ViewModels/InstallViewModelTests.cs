@@ -30,10 +30,11 @@ public class InstallViewModelTests
         public int Closed { get; private set; }
         public InstallViewModel Vm { get; }
 
-        public Rig(bool elevated = true, InteractiveUserInfo? user = null, bool noUser = false, Func<string, IReadOnlyList<DiscordInstall>>? locate = null)
+        public Rig(bool elevated = true, InteractiveUserInfo? user = null, bool noUser = false, Func<string, IReadOnlyList<DiscordInstall>>? locate = null,
+            Func<string?>? pickZip = null)
         {
             Vm = new InstallViewModel(Installer, () => noUser ? null : user ?? Anna, locate ?? TwoVariants,
-                q => { Asked.Add(q); return Answer; }, En, elevated, Elevator, repair: false, close: () => Closed++);
+                q => { Asked.Add(q); return Answer; }, En, elevated, Elevator, repair: false, close: () => Closed++, pickZip: pickZip);
         }
     }
 
@@ -186,6 +187,84 @@ public class InstallViewModelTests
         Assert.Equal("Win32Exception: CreateService failed: Access is denied.", rig.Vm.ErrorDetail);
         rig.Vm.BackCommand.Execute(null);
         Assert.Null(rig.Vm.ErrorDetail);
+    }
+
+    [Fact]
+    public async Task ZapretDownloadError_TryAgainRetriesAtOnce()
+    {
+        var rig = new Rig(pickZip: () => null);
+        rig.Installer.Results.Enqueue(new InstallResult(false, [], null, [], InstallErrors.ZapretDownload, "IOException: GET https://github.com/... failed"));
+        await rig.Vm.InstallCommand.ExecuteAsync(null);
+
+        Assert.Equal(InstallPhase.Failed, rig.Vm.Phase);
+        Assert.Equal(En["InstallError_zapretDownload"], rig.Vm.ErrorText);
+        Assert.True(rig.Vm.ShowZapretActions);
+        Assert.False(rig.Vm.ShowBack);
+        Assert.True(rig.Vm.RetryCommand.CanExecute(null));
+        Assert.True(rig.Vm.PickZipCommand.CanExecute(null));
+
+        await rig.Vm.RetryCommand.ExecuteAsync(null);
+
+        Assert.Equal(2, rig.Installer.Calls.Count);
+        Assert.Null(rig.Installer.Calls[1].ZapretZipPath);
+        Assert.Equal(rig.Installer.Calls[0].Variants, rig.Installer.Calls[1].Variants);
+        Assert.Equal(InstallPhase.Done, rig.Vm.Phase);
+        Assert.False(rig.Vm.ShowZapretActions);
+    }
+
+    [Fact]
+    public async Task ZapretHashError_PickZip_InstallsWithThatFile_CancelDoesNothing()
+    {
+        string? answer = null;
+        var rig = new Rig(pickZip: () => answer);
+        rig.Installer.Results.Enqueue(new InstallResult(false, [], null, [], InstallErrors.ZapretHash));
+        await rig.Vm.InstallCommand.ExecuteAsync(null);
+
+        await rig.Vm.PickZipCommand.ExecuteAsync(null);   // dialog cancelled
+        Assert.Single(rig.Installer.Calls);
+        Assert.Equal(InstallPhase.Failed, rig.Vm.Phase);
+
+        answer = @"C:\Users\anna\Downloads\zapret-discord-youtube-1.10.4.zip";
+        await rig.Vm.PickZipCommand.ExecuteAsync(null);
+        Assert.Equal(answer, rig.Installer.Calls[1].ZapretZipPath);
+        Assert.Equal(InstallPhase.Done, rig.Vm.Phase);
+    }
+
+    [Fact]
+    public async Task OtherErrors_KeepTheBackButton_NoZapretActions()
+    {
+        var rig = new Rig(pickZip: () => "x.zip");
+        rig.Installer.Results.Enqueue(new InstallResult(false, [], null, [], InstallErrors.Service));
+        await rig.Vm.InstallCommand.ExecuteAsync(null);
+        Assert.True(rig.Vm.ShowBack);
+        Assert.False(rig.Vm.ShowZapretActions);
+        Assert.False(rig.Vm.RetryCommand.CanExecute(null));
+        Assert.False(rig.Vm.PickZipCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task DownloadProgress_ShownInMegabytes()
+    {
+        var installer = new DownloadingInstaller();
+        var vm = new InstallViewModel(installer, () => Anna, TwoVariants, _ => true, En, true, new FakeElevator(), repair: false, close: () => { });
+        await vm.InstallCommand.ExecuteAsync(null);
+        Assert.Equal(En.Format("DownloadProgress", ("done", (5.0).ToString("0.0", CultureInfo.CurrentCulture)),
+            ("total", (10.0).ToString("0.0", CultureInfo.CurrentCulture))), vm.DownloadText);
+        Assert.Equal(StepState.Done, vm.Steps.Single(s => s.Step == InstallStep.DownloadZapret).State);
+    }
+
+    private sealed class DownloadingInstaller : IInstaller
+    {
+        public Task<InstallResult> InstallAsync(InstallOptions o, IProgress<InstallProgress> progress, CancellationToken ct)
+        {
+            progress.Report(new InstallProgress(InstallStep.DownloadZapret, null, null));
+            progress.Report(new InstallProgress(InstallStep.DownloadZapret, null, null, new Tunnel.Core.Updates.DownloadProgress(5_000_000, 10_000_000)));
+            return Task.FromResult(FakeInstaller.Success());
+        }
+
+        public Task<InstallResult> ContinueAsync(IProgress<InstallProgress> progress, CancellationToken ct) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<ConflictInfo>> StopConflictAsync(string conflictId, CancellationToken ct) => throw new NotSupportedException();
     }
 
     [Fact]

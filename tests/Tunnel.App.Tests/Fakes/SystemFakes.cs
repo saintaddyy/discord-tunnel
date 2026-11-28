@@ -4,6 +4,7 @@ using System.Text;
 using Tunnel.App.SystemActions;
 using Tunnel.Contracts.Protocol;
 using Tunnel.Core.Abstractions;
+using Tunnel.Core.Updates;
 using Tunnel.Platform.Users;
 
 namespace Tunnel.App.Tests.Fakes;
@@ -132,27 +133,50 @@ public sealed class DirectUserContext : IUserContext
     }
 }
 
-/// <summary>A tiny zapret release (one top-level folder, like flowseal's zip) and a mod zip.</summary>
+/// <summary>
+/// A tiny zapret release zip (one top-level folder, like flowseal's zip, with the files the release validator requires), its
+/// SHA-256 as the embedded pin, and a mod zip.
+/// </summary>
 public sealed class FakePayload : IPayload
 {
     public static readonly byte[] WinwsBytes = Encoding.ASCII.GetBytes("bundled winws");
     public static readonly byte[] ServiceBytes = Encoding.ASCII.GetBytes("service exe");
 
+    /// <summary>Relative path → content of every file in the fake release.</summary>
+    public static readonly IReadOnlyList<(string Path, byte[] Data)> ReleaseFiles =
+    [
+        ("bin/winws.exe", WinwsBytes),
+        ("bin/WinDivert.dll", "windivert dll"u8.ToArray()),
+        ("bin/WinDivert64.sys", "windivert sys"u8.ToArray()),
+        ("lists/list-general.txt", "discord.com\n"u8.ToArray()),
+        ("general.bat", "@echo off"u8.ToArray()),
+    ];
+
+    public static readonly byte[] ReleaseZip =
+        Zip([.. ReleaseFiles.Select(f => ("zapret-discord-youtube-1.10.4/" + f.Path, f.Data))]).ToArray();
+
+    public static readonly string ReleaseSha256 = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(ReleaseZip));
+
+    /// <summary>Writes the release files into <paramref name="dir"/> as an earlier install would have.</summary>
+    public static void WriteRelease(string dir)
+    {
+        foreach (var (path, data) in ReleaseFiles)
+        {
+            var full = Path.Combine(dir, path);
+            Directory.CreateDirectory(Path.GetDirectoryName(full)!);
+            File.WriteAllBytes(full, data);
+        }
+    }
+
     public string ZapretVersion => "1.10.4";
 
-    public int ZapretOpened { get; private set; }
+    public string ZapretSha256 { get; set; } = ReleaseSha256;
 
     public Stream ServiceExe() => new MemoryStream(ServiceBytes);
 
-    public Stream ZapretZip()
-    {
-        ZapretOpened++;
-        return Zip(("zapret-discord-youtube-1.10.4/bin/winws.exe", WinwsBytes), ("zapret-discord-youtube-1.10.4/general.bat", "@echo off"u8.ToArray()));
-    }
-
     public Stream ModZip() => Zip(("loader.js", "// loader"u8.ToArray()), ("main.js", "// main"u8.ToArray()));
 
-    private static MemoryStream Zip(params (string Name, byte[] Data)[] files)
+    public static MemoryStream Zip(params (string Name, byte[] Data)[] files)
     {
         var ms = new MemoryStream();
         using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, leaveOpen: true))
@@ -166,6 +190,43 @@ public sealed class FakePayload : IPayload
         ms.Position = 0;
         return ms;
     }
+}
+
+/// <summary>Serves <see cref="Bytes"/> (the fake release by default) or throws <see cref="Failure"/>; no network.</summary>
+public sealed class FakeZapretDownloader : IZapretDownloader
+{
+    public byte[] Bytes { get; set; } = FakePayload.ReleaseZip;
+    public Exception? Failure { get; set; }
+    public List<Uri> Urls { get; } = [];
+
+    public Task<string> DownloadAsync(Uri url, string path, IProgress<DownloadProgress>? progress, CancellationToken ct)
+    {
+        Urls.Add(url);
+        if (Failure is not null)
+            throw Failure;
+        File.WriteAllBytes(path, Bytes);
+        progress?.Report(new DownloadProgress(Bytes.Length, Bytes.Length));
+        return Task.FromResult(Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(Bytes)));
+    }
+}
+
+public sealed class FakeVerifier : IAuthenticodeVerifier
+{
+    public bool Valid { get; set; } = true;
+    public List<string> Checked { get; } = [];
+
+    public bool IsValid(string filePath)
+    {
+        Checked.Add(filePath);
+        return Valid && File.Exists(filePath);
+    }
+}
+
+/// <summary>One supported strategy for any folder.</summary>
+public sealed class FakeCatalog : IStrategyCatalog
+{
+    public IReadOnlyList<StrategyInfo> Load(string versionDir, HostlistOptions options) =>
+        [new StrategyInfo("general", "general.bat", true, null, new WinwsLaunch(Path.Combine(versionDir, "bin", "winws.exe"), [], Path.Combine(versionDir, "bin")))];
 }
 
 public sealed class SyncProgress<T> : IProgress<T>

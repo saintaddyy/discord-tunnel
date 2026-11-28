@@ -2,6 +2,36 @@
 
 All notable changes to Tunnel. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] — 2026-11-28
+
+`Tunnel.exe` no longer carries zapret: it contains only Tunnel's own code. Antivirus engines flagged the installer itself
+because of the bundled WinDivert driver, and code signing (SignPath Foundation) signs only the project's own binaries.
+
+### Changed
+
+- **The installer downloads zapret during the install** (internet required): `zapret-discord-youtube-1.10.4.zip` from
+  Flowseal's official GitHub release, the new step "Downloading zapret…" with progress. The zip is accepted only with the
+  SHA-256 built into `Tunnel.exe` at build time (taken from `approved-versions.json`, so a later change of the online list
+  cannot change what an installer accepts), unpacked with the updater's safe extractor and checked like an update
+  (required files, `WinDivert64.sys` signature, a supported strategy), all inside the Defender-excluded zapret folder. The
+  download comes before the old service is stopped: a Repair without internet leaves the existing install running.
+- **Repair** downloads nothing while the installed version still has every file unchanged (a `tunnel-files.sha256` manifest
+  is written next to them) and passes the same check; "zapret files are missing" recovery downloads them again.
+- Download errors (no internet, GitHub unreachable, timeouts: 15 s to connect, 30 s for an answer, 30 s without data, 10 min
+  in total) say so plainly, with the address in the details. The error page offers **Try again** and **Choose a downloaded
+  archive…**: a zip downloaded by hand when GitHub is blocked, accepted only with the same SHA-256.
+- `build/package.ps1` embeds `zapret.version` and `zapret.sha256` instead of the zip; `build/fetch-zapret.ps1` still checks
+  at build time that the pinned release exists and has the approved hash, so CI fails on a mismatch.
+- The updater's download code is shared with the installer (`ReleaseDownload`); the service and the updater behave as before.
+- Mod and app version 1.0.1.
+
+### Docs
+
+- `PRIVACY.md` (privacy policy, now also listing the install-time download from github.com) and the **Code signing policy**
+  section in the READMEs (SignPath Foundation application).
+- README: internet is needed for the install, new FAQ "Could not download zapret from GitHub". THIRD-PARTY-NOTICES: zapret is
+  no longer redistributed inside `Tunnel.exe`; it is downloaded from the upstream release.
+
 ## [1.0.0] — 2026-11-28
 
 First version. Built and covered by automated tests. So far it has been installed and run on one PC only (the author's

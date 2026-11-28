@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using Microsoft.Extensions.Logging;
 using Tunnel.Contracts;
 using Tunnel.Contracts.Config;
@@ -29,7 +28,7 @@ public sealed class UpdateManager(HttpClient http, TunnelPaths paths, IStrategyC
     public bool Configured => approvedUrl is not null;
 
     /// <summary>Download size limit (100 MB); settable for tests.</summary>
-    internal long MaxDownloadBytes { get; set; } = 100_000_000;
+    internal long MaxDownloadBytes { get; set; } = ReleaseDownload.DefaultMaxBytes;
 
     private string DownloadDir => Path.Combine(paths.ZapretDir, DownloadFolderName);
 
@@ -89,7 +88,7 @@ public sealed class UpdateManager(HttpClient http, TunnelPaths paths, IStrategyC
             string sha;
             try
             {
-                sha = await DownloadAsync(r.AssetUrl, zipPath, ct).ConfigureAwait(false);
+                sha = await ReleaseDownload.DownloadAsync(http, r.AssetUrl, zipPath, MaxDownloadBytes, ct).ConfigureAwait(false);
             }
             catch (Exception e) when (e is HttpRequestException or IOException or InvalidDataException or UnauthorizedAccessException
                                           || (e is OperationCanceledException && !ct.IsCancellationRequested))
@@ -180,34 +179,6 @@ public sealed class UpdateManager(HttpClient http, TunnelPaths paths, IStrategyC
             child.Delete();   // a reparse-point directory is removed as a link; its target is untouched
         }
         dir.Delete();
-    }
-
-    private async Task<string> DownloadAsync(Uri url, string zipPath, CancellationToken ct)
-    {
-        using var req = UpdaterHttp.Get(url);
-        using var resp = await http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
-        if (!resp.IsSuccessStatusCode)
-            throw new HttpRequestException($"HTTP {(int)resp.StatusCode}", null, resp.StatusCode);
-        if (resp.Content.Headers.ContentLength > MaxDownloadBytes)
-            throw new InvalidDataException("Download exceeds the size limit");
-
-        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        await using (var input = await resp.Content.ReadAsStreamAsync(ct).ConfigureAwait(false))
-        await using (var output = new FileStream(zipPath, FileMode.Create, FileAccess.Write, FileShare.None))
-        {
-            var buffer = new byte[81920];
-            long total = 0;
-            int read;
-            while ((read = await input.ReadAsync(buffer, ct).ConfigureAwait(false)) > 0)
-            {
-                total += read;
-                if (total > MaxDownloadBytes)
-                    throw new InvalidDataException("Download exceeds the size limit");
-                hash.AppendData(buffer, 0, read);
-                await output.WriteAsync(buffer.AsMemory(0, read), ct).ConfigureAwait(false);
-            }
-        }
-        return Convert.ToHexStringLower(hash.GetHashAndReset());
     }
 
     private void TryDeleteFile(string path)

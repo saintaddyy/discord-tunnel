@@ -32,7 +32,7 @@ public class InstallerTests
         using (h)
         {
             Assert.True(r.Ok, r.Error);
-            Assert.Equal(["close", "defender:add", "mkdir", "acl", "copy:service", "copy:app", "extract:zapret", "mod", "config",
+            Assert.Equal(["close", "defender:add", "mkdir", "acl", "download:zapret", "copy:service", "copy:app", "extract:zapret", "mod", "config",
                 "svc:create", "svc:start", "shortcut", "status", "probe", "patch", "launch"], h.Journal.Entries);
             Assert.Equal("general (ALT3)", r.BestStrategy);
         }
@@ -45,6 +45,7 @@ public class InstallerTests
         using (h)
         {
             Assert.Equal([h.Paths.ZapretDir], h.Defender.Paths);
+            Assert.True(h.Journal.IndexOf("defender:add") < h.Journal.IndexOf("download:zapret"));
             Assert.True(h.Journal.IndexOf("defender:add") < h.Journal.IndexOf("extract:zapret"));
             Assert.True(State(h).DefenderExclusionAdded);
         }
@@ -62,7 +63,7 @@ public class InstallerTests
             Assert.Equal("installer exe"u8.ToArray(), File.ReadAllBytes(h.Paths.AppExe));
             Assert.Equal(FakePayload.WinwsBytes, File.ReadAllBytes(Path.Combine(h.Paths.VersionDir("1.10.4"), "bin", "winws.exe")));
             Assert.False(Directory.Exists(Path.Combine(h.Paths.Root, Installer.StagingFolderName)));
-            Assert.False(Directory.Exists(Path.Combine(h.Paths.ZapretDir, Installer.StagingFolderName)));
+            Assert.False(Directory.Exists(ZapretSetup.StagingDir(h.Paths)));
         }
     }
 
@@ -142,6 +143,8 @@ public class InstallerTests
         Assert.Equal(1, CountOccurrences(Encoding.UTF8.GetString(once), TunnelConstants.PatchMarker));
         Assert.Single(Config(h).Users);
         Assert.Single(h.Journal.Entries, "extract:zapret");   // the second run found the same files and left them alone
+        Assert.Single(h.Journal.Entries, "download:zapret");  // ... without downloading them again
+        Assert.Single(h.Downloader.Urls);
         Assert.Contains("svc:stop", h.Journal.Entries);   // second run stops the existing service before replacing its exe
     }
 
@@ -238,9 +241,7 @@ public class InstallerTests
         var (h, r) = await Run(x =>
         {
             var ver = x.Paths.VersionDir("1.10.4");
-            Directory.CreateDirectory(Path.Combine(ver, "bin"));
-            File.WriteAllBytes(Path.Combine(ver, "bin", "winws.exe"), FakePayload.WinwsBytes);
-            File.WriteAllText(Path.Combine(ver, "general.bat"), "@echo off");
+            FakePayload.WriteRelease(ver);   // from an earlier version of Tunnel: no manifest, so it is downloaded and compared
             File.WriteAllText(Path.Combine(ver, "marker.txt"), "kept");
             Directory.CreateDirectory(x.Paths.VersionDir("1.10.3"));
             var existing = TunnelConfig.Default with { ActiveVersion = "1.10.3", Users = [new UserRegistration(x.UserB.Sid, "boris", x.UserB.LocalAppData, x.UserB.Desktop, [DiscordVariant.Stable])] };
@@ -279,7 +280,8 @@ public class InstallerTests
         Assert.Equal(FakePayload.WinwsBytes, File.ReadAllBytes(winws));
         Assert.Equal("@echo off", File.ReadAllText(Path.Combine(ver, "general.bat")));
         Assert.Equal(2, h.Journal.Entries.Count(e => e == "extract:zapret"));
-        Assert.False(Directory.Exists(Path.Combine(h.Paths.ZapretDir, Installer.StagingFolderName)));
+        Assert.Equal(2, h.Journal.Entries.Count(e => e == "download:zapret"));   // "zapret files are missing" recovery downloads again
+        Assert.False(Directory.Exists(ZapretSetup.StagingDir(h.Paths)));
     }
 
     [Fact]
@@ -547,7 +549,7 @@ public class InstallerTests
         Directory.CreateDirectory(h.Paths.Root);
         File.WriteAllText(h.Paths.AppExe, "installed copy");
         h.RootLocked = true;
-        var installer = new Installer(h.Paths, h.Payload, h.Defender, h.Service, h.Closer, h.Launcher, h.Shortcuts, h.Users, () => h.Client,
+        var installer = new Installer(h.Paths, h.Payload, h.Zapret(), h.Defender, h.Service, h.Closer, h.Launcher, h.Shortcuts, h.Users, () => h.Client,
             _ => h.Journal.Add("acl"), _ => true, h.Time, h.Paths.AppExe.ToUpperInvariant(), h.Journal.Add);
         var r = await h.InstallAsync(InstallHarness.Options(h.UserA), installer);
         Assert.True(r.Ok, r.Error);

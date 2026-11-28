@@ -41,5 +41,5 @@ public static class TunnelConstants
     /// <summary>GameFilter disabled = dummy port 12 (spec 5).</summary>
     public const string GameFilterDisabledPort = "12";
 
-    public const string ModVersion = "1.0.0";
+    public const string ModVersion = "1.0.1";
 }

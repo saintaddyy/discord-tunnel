@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using Tunnel.Contracts.Config;
 using Tunnel.Contracts.Protocol;
 using Tunnel.Core.Control;
@@ -186,8 +188,7 @@ public sealed class TunnelControllerFailoverUpdateTests : IAsyncLifetime
         h.Updater.UnpackGate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
         Assert.Equal(UpdateState.Downloading, (await h.C.InstallUpdateAsync()).Update.State);
-        for (var i = 0; i < 500 && h.C.Status.Update.State != UpdateState.Installing; i++)
-            await Task.Delay(10);
+        await UntilAsync(() => h.C.Status.Update.State == UpdateState.Installing);
         Assert.Equal(new UpdateInfo(UpdateState.Installing, NewVersion), h.C.Status.Update);
 
         h.Updater.UnpackGate.SetResult();
@@ -319,12 +320,15 @@ public sealed class TunnelControllerFailoverUpdateTests : IAsyncLifetime
         Assert.Equal(NewVersion, h.SavedConfig.ActiveVersion);
     }
 
-    /// <summary>Real-time polling for the tests in which background work hangs on purpose (SettleAsync would wait for it).</summary>
-    private static async Task UntilAsync(Func<bool> condition)
+    /// <summary>Real-time polling for the tests in which background work hangs on purpose (SettleAsync would wait for it).
+    /// Bounded by a real-time deadline, not a number of tries: a busy CI runner may run the loop late. A failure names the
+    /// condition that was waited for.</summary>
+    private static async Task UntilAsync(Func<bool> condition, [CallerArgumentExpression(nameof(condition))] string what = "")
     {
-        for (var i = 0; i < 500 && !condition(); i++)
+        var deadline = Stopwatch.StartNew();
+        while (!condition() && deadline.Elapsed < TimeSpan.FromSeconds(10))
             await Task.Delay(10);
-        Assert.True(condition(), "condition not reached within 5 s");
+        Assert.True(condition(), $"not reached within 10 s: {what}");
     }
 
     [Fact]

@@ -38,11 +38,15 @@ public class ProberTests
     /// <summary>Advances fake time until the task completes (settle delays, per-strategy timeouts).</summary>
     private async Task<T> Drive<T>(Task<T> task)
     {
-        for (var i = 0; i < 10_000 && !task.IsCompleted; i++)
+        // Bounded by real time, not by a number of yields: 10 000 yields can pass in milliseconds while a busy runner has not
+        // yet run the prober's continuations, and the old loop then fell through to an await that never ended.
+        var deadline = System.Diagnostics.Stopwatch.StartNew();
+        while (!task.IsCompleted && deadline.Elapsed < TimeSpan.FromSeconds(10))
         {
             time.Advance(TimeSpan.FromMilliseconds(250));
             await Task.Yield();
         }
+        Assert.True(task.IsCompleted, "the probe did not finish within 10 s");
         return await task;
     }
 

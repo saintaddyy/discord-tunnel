@@ -241,7 +241,7 @@ public sealed class TunnelControllerLifecycleTests : IAsyncLifetime
         await h.StartAsync();
         Assert.Equal(0, h.WatchdogChecks);
         await h.DiscordAsync(1);
-        await h.WatchdogChecked.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await h.WatchdogChecked.Task.WaitAsync(TimeSpan.FromSeconds(10));
         Assert.True(h.WatchdogChecks >= 1);
     }
 
@@ -338,7 +338,7 @@ public sealed class TunnelControllerLifecycleTests : IAsyncLifetime
         var pending = h.C.GetStatusAsync();
         Assert.False(pending.IsCompleted);
         h.Time.Advance(TunnelController.StatusWait);
-        var s = await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        var s = await pending.WaitAsync(TimeSpan.FromSeconds(10));
         Assert.Equal(StatusDto.ZapretMode, s.Mode);
         Assert.NotEqual(BypassState.On, s.State);
 

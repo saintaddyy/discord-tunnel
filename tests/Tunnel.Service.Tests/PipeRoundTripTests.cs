@@ -53,9 +53,11 @@ public sealed class PipeRoundTripTests : IAsyncLifetime
         await client.SendAsync(Commands.SetEnabled, new SetEnabledArgs(false), CancellationToken.None);
         await h.AdvanceAsync(TimeSpan.FromMilliseconds(200));
 
-        var deadline = DateTime.UtcNow.AddSeconds(5);
+        // The event travels through the debounce, the server's broadcast and the real pipe: poll for it with a generous deadline.
+        var deadline = DateTime.UtcNow.AddSeconds(10);
         while (DateTime.UtcNow < deadline && !events.Any(e => e.Event == Events.Status))
             await Task.Delay(20);
+        Assert.Contains(events, e => e.Event == Events.Status);
         var pushed = events.Last(e => e.Event == Events.Status).Data.Deserialize<StatusDto>(TunnelJson.Options)!;
         Assert.Equal((BypassState.Off, StatusReason.ManualOff, false), (pushed.State, pushed.Reason, pushed.ManualOverride));
     }

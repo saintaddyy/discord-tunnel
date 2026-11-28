@@ -93,17 +93,26 @@ public sealed class JsonFileStoreTests : IDisposable
     }
 
     [Fact]
-    public async Task Save_RetriesWhileAReaderBlocksTheMove()   // e.g. an antivirus scan holding the file for a moment
+    public void Save_RetriesWhileAReaderBlocksTheMove()   // e.g. an antivirus scan holding the file for a moment
     {
         var p = Tmp("config.json");
         var store = new JsonFileStore<TunnelConfig>(p, TunnelConfig.Default);
         store.Save(TunnelConfig.Default);
         var blocker = new FileStream(p, FileMode.Open, FileAccess.Read, FileShare.Read);
-        var release = Task.Run(async () => { await Task.Delay(150); blocker.Dispose(); });
+        // A dedicated thread, not the thread pool: Save blocks this thread with Thread.Sleep between its tries (about 0.9 s in
+        // all), and on a busy runner a pool work item can start later than that, so the blocker would outlive every retry.
+        var release = new Thread(() => { Thread.Sleep(150); blocker.Dispose(); }) { IsBackground = true };
+        release.Start();
 
-        store.Save(TunnelConfig.Default with { Failover = false });
+        try
+        {
+            store.Save(TunnelConfig.Default with { Failover = false });
+        }
+        finally
+        {
+            release.Join();   // also when Save throws: the blocker must be gone before Dispose deletes the folder
+        }
 
-        await release;
         Assert.False(store.Load().Failover);
         Assert.False(File.Exists(p + ".tmp"));
     }

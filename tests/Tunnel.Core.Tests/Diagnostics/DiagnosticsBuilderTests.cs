@@ -183,7 +183,8 @@ public sealed class DiagnosticsBuilderTests : IDisposable
         var b = new DiagnosticsBuilder(paths, new HangingDnsSource(honoursToken), time);
 
         var build = b.BuildAsync(default);
-        for (var i = 0; i < 500 && !build.IsCompleted; i++)
+        var deadline = System.Diagnostics.Stopwatch.StartNew();   // real time, not a count of tries: a busy CI runner is slow
+        while (!build.IsCompleted && deadline.Elapsed < TimeSpan.FromSeconds(10))
         {
             time.Advance(DiagnosticsBuilder.DnsTimeout);   // repeated: the timers may not exist yet at the first call
             await Task.Delay(10);

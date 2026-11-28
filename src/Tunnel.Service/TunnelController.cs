@@ -439,15 +439,25 @@ public sealed class TunnelController : IAsyncDisposable
     }
 
     /// <summary>Test hook: returns once the loop is idle and no background work is pending.</summary>
+    /// <remarks>
+    /// The check runs as a loop item. Taken off the loop (after the item's task completed) it raced the loop: a background task
+    /// could post its end and complete right after the item ran, the loop then took that post (queue empty again) and the check
+    /// saw "nothing pending, queue empty" while that step was still half done (config saved, status not yet published, the next
+    /// background task not yet tracked). On the loop nothing else runs, every earlier step has finished and published, every
+    /// background task started so far is in <see cref="background"/>, and a finished one has already posted its end.
+    /// </remarks>
     internal async Task SettleAsync()
     {
         for (var i = 0; i < 1000; i++)
         {
-            await PostAsync(() => Task.CompletedTask).ConfigureAwait(false);
-            Task[] pending;
-            lock (background)
-                pending = [.. background.Where(t => !t.IsCompleted)];
-            if (pending.Length == 0 && queue.Reader.Count == 0)
+            var (pending, queued) = await PostAsync(() =>
+            {
+                Task[] open;
+                lock (background)
+                    open = [.. background.Where(t => !t.IsCompleted)];
+                return Task.FromResult((open, queue.Reader.Count));
+            }).ConfigureAwait(false);
+            if (pending.Length == 0 && queued == 0)
                 return;
             if (pending.Length > 0)
                 await Task.WhenAll(pending).WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(false);

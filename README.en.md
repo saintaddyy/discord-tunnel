@@ -6,6 +6,7 @@
 [![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)](#for-developers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-3DA639)](LICENSE)
 [![Languages](https://img.shields.io/badge/UI-RU%20%7C%20EN-5865F2)](#use)
+[![CI](https://github.com/saintaddyy/discord-tunnel/actions/workflows/ci.yml/badge.svg)](https://github.com/saintaddyy/discord-tunnel/actions/workflows/ci.yml)
 
 [Русский](README.md) · **English**
 
@@ -185,7 +186,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File build/package.ps1   # -> art
 powershell -NoProfile -ExecutionPolicy Bypass -File docs/images/make-screenshots.ps1   # panel screenshots
 ```
 
-`build/package.ps1` runs the tests, downloads the pinned Flowseal release (`build/zapret.version`) and checks its SHA-256, packs the mod, publishes the service, embeds everything into `Tunnel.exe` and runs the payload tests. Ship `Tunnel.exe` together with [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). **Never run the built `Tunnel.exe`, `TunnelService.exe` or `winws.exe` on the dev machine**; test on a VM or a spare PC. Zapret updates are configured to this repository's `approved-versions.json`. To approve a new Flowseal version, the owner runs `build/fetch-zapret.ps1 -Version <v>` (prints the zip's SHA-256, exit code 2 while the version is not listed), reviews the release, adds `{ "version": "<v>", "sha256": "<64 hex>" }` to `approved-versions.json` and pushes it to `main`. Repository layout and the bundled zapret hash: see the Russian [README](README.md#approved-zapret-versions-как-добавить-версию-владельцу).
+`build/package.ps1` runs the tests, downloads the pinned Flowseal release (`build/zapret.version`) and checks its SHA-256, packs the mod, publishes the service, embeds everything into `Tunnel.exe` and runs the payload tests. **Releases are built in GitHub Actions:** [CI](.github/workflows/ci.yml) builds and tests every push and pull request, and [Release](.github/workflows/release.yml), on a `vX.Y.Z` tag (it must match `<Version>` in `Directory.Build.props`), runs `build/package.ps1` and publishes `Tunnel.exe`, `Tunnel.exe.sha256` and `THIRD-PARTY-NOTICES.md` to GitHub Releases with a build provenance attestation (`gh attestation verify Tunnel.exe -R saintaddyy/discord-tunnel`). Ship `Tunnel.exe` together with [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). **Never run the built `Tunnel.exe`, `TunnelService.exe` or `winws.exe` on the dev machine**; test on a VM or a spare PC. Zapret updates are configured to this repository's `approved-versions.json`. To approve a new Flowseal version, the owner runs `build/fetch-zapret.ps1 -Version <v>` (prints the zip's SHA-256, exit code 2 while the version is not listed), reviews the release, adds `{ "version": "<v>", "sha256": "<64 hex>" }` to `approved-versions.json` and pushes it to `main`. Repository layout and the bundled zapret hash: see the Russian [README](README.md#approved-zapret-versions-как-добавить-версию-владельцу).
 
 ## Credits
 

@@ -29,6 +29,9 @@ if ($Version -notmatch '^[0-9A-Za-z][0-9A-Za-z._-]{0,63}$' -or $Version.Contains
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 $headers = @{ 'User-Agent' = 'Tunnel-build'; 'Accept' = 'application/vnd.github+json' }
+# CI (GitHub Actions) passes its read-only token: unauthenticated API calls from shared runner IPs hit the rate limit.
+# It is sent to the api.github.com release lookup only, never to the download.
+if ($env:GITHUB_TOKEN) { $headers['Authorization'] = "Bearer $env:GITHUB_TOKEN" }
 $assetName = "zapret-discord-youtube-$Version.zip"
 $outDir = Join-Path $repoRoot 'artifacts\zapret'
 $outFile = Join-Path $outDir $assetName

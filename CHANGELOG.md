@@ -2,7 +2,7 @@
 
 All notable changes to Tunnel. Versions follow [Semantic Versioning](https://semver.org/).
 
-## [1.0.0] — unreleased
+## [1.0.0] — 2026-11-28
 
 First version. Built and covered by automated tests. So far it has been installed and run on one PC only (the author's
 own, Windows 11); the full manual check on a VM or a spare PC is not finished yet,
@@ -29,6 +29,9 @@ and nothing has been checked on other machines, on Windows 10, with a standard a
 - Control channel over the named pipe `\\.\pipe\Tunnel` with an ACL, a client check and a fixed command set; locked
   `%ProgramData%\Tunnel` folder.
 - Diagnostics zip on the Desktop.
+- Releases are built by GitHub Actions: CI builds and tests every push and pull request; a `v*` tag that matches the
+  app version runs `build/package.ps1` and publishes `Tunnel.exe`, its SHA-256 and `THIRD-PARTY-NOTICES.md` with a build
+  provenance attestation.
 
 ### Fixed (2026-11-27 – 2026-11-28, after the final review)
 

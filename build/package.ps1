@@ -4,7 +4,7 @@
 
 .DESCRIPTION
   Steps (any failure stops the script with a non-zero exit code):
-    1. dotnet test (Release, default filter)
+    1. dotnet test (Release, default filter; -NoDesktopTests also leaves out Category=Desktop)
     2. build\fetch-zapret.ps1 (must exit 0: the pinned version is in approved-versions.json with the same SHA-256)
     3. build\pack-mod.ps1 -> artifacts\mod.zip
     4. dotnet publish Tunnel.Service -> artifacts\service (exactly TunnelService.exe) -> artifacts\payload
@@ -12,9 +12,16 @@
     6. dotnet publish Tunnel.App with TunnelPayloadDir -> artifacts\release (exactly Tunnel.exe)
     7. Payload tests (Category=Package) against the Tunnel assembly built with the same payload
   Nothing that is built or downloaded is ever run.
+
+.PARAMETER NoDesktopTests
+  Leaves out the Category=Desktop tests in step 1. They need explorer.exe of the signed-in user in the session the tests
+  run in, which a CI runner does not promise. The release workflow passes this switch; .github/workflows/ci.yml uses the
+  same filter. On the dev PC run without it.
 #>
 [CmdletBinding()]
-param()
+param(
+    [switch]$NoDesktopTests
+)
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 3.0
@@ -26,6 +33,9 @@ $serviceDir = Join-Path $artifacts 'service'
 $payloadDir = Join-Path $artifacts 'payload'
 $releaseDir = Join-Path $artifacts 'release'
 $version = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'zapret.version') -TotalCount 1).Trim()
+# Keep in step with the "Tests" step of .github/workflows/ci.yml.
+$testFilter = 'Category!=Manual&Category!=Package'
+if ($NoDesktopTests) { $testFilter += '&Category!=Desktop' }
 
 function Step([string]$Name) { Write-Host ''; Write-Host "=== $Name ===" }
 
@@ -49,7 +59,8 @@ function Assert-OnlyFile([string]$Dir, [string]$Name) {
 Push-Location -LiteralPath $repoRoot
 try {
     Step 'Tests (Release)'
-    Invoke-Checked 'dotnet test' { dotnet test Tunnel.slnx -c Release --filter 'Category!=Manual&Category!=Package' }
+    Write-Host "Filter: $testFilter"
+    Invoke-Checked 'dotnet test' { dotnet test Tunnel.slnx -c Release --filter $testFilter }
 
     Step "zapret $version"
     & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'fetch-zapret.ps1') -Version $version

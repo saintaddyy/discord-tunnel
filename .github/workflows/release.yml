@@ -1,0 +1,206 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      build_only:
+        description: 'Only build and upload Tunnel.exe as a workflow artifact (no GitHub Release, even when run on a tag)'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  DOTNET_CLI_UI_LANGUAGE: en
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+
+jobs:
+  # Builds with a read-only token: npm install scripts and the build never see a token that can write.
+  package:
+    name: Package Tunnel.exe
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    outputs:
+      sha256: ${{ steps.sha.outputs.sha256 }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Tag matches the app version
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          [xml]$props = Get-Content -LiteralPath Directory.Build.props -Raw
+          $version = ([string]$props.Project.PropertyGroup.Version).Trim()
+          if (-not $version) { throw 'No <Version> in Directory.Build.props' }
+          if ($env:TAG -cne "v$version") {
+            throw "Tag $env:TAG does not match the app version $version in Directory.Build.props (expected v$version)"
+          }
+          Write-Host "Tag $env:TAG matches the app version $version"
+
+      - name: Set up .NET (global.json)
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      # No dependency cache here: what ships is built from a fresh download, checked against mod/package-lock.json.
+      - name: Set up Node.js 26
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26'
+          package-manager-cache: false
+
+      - name: Build the installer (build/package.ps1)
+        shell: powershell
+        env:
+          # Read-only token, used only by fetch-zapret.ps1 for the api.github.com release lookup (shared-IP rate limit).
+          GITHUB_TOKEN: ${{ github.token }}
+        # -NoDesktopTests: the same test filter as ci.yml (Category=Desktop needs explorer.exe in the runner's session).
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File build/package.ps1 -NoDesktopTests
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: SHA-256 and upload folder
+        id: sha
+        shell: pwsh
+        run: |
+          $exe = Join-Path $PWD 'artifacts/release/Tunnel.exe'
+          $sha = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          $out = New-Item -ItemType Directory -Force -Path (Join-Path $PWD 'artifacts/upload')
+          Copy-Item -LiteralPath $exe -Destination $out.FullName
+          Copy-Item -LiteralPath (Join-Path $PWD 'THIRD-PARTY-NOTICES.md') -Destination $out.FullName
+          [IO.File]::WriteAllText((Join-Path $out.FullName 'Tunnel.exe.sha256'), "$sha  Tunnel.exe`n", [Text.UTF8Encoding]::new($false))
+          "sha256=$sha" >> $env:GITHUB_OUTPUT
+          "Tunnel.exe SHA-256: ``$sha``" >> $env:GITHUB_STEP_SUMMARY
+          Write-Host "SHA-256: $sha"
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Tunnel-${{ github.ref_name }}
+          path: artifacts/upload/
+          if-no-files-found: error
+          retention-days: 30
+
+  # Only this job can write: it publishes the files the package job built.
+  release:
+    name: GitHub Release
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/v') && (github.event_name == 'push' || !inputs.build_only)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write       # create the release and upload its assets
+      id-token: write       # build provenance attestation
+      attestations: write   # build provenance attestation
+    steps:
+      - name: Checkout (CHANGELOG.md)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the built files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Tunnel-${{ github.ref_name }}
+          path: release-files
+
+      - name: Check the downloaded hash
+        shell: pwsh
+        env:
+          SHA256: ${{ needs.package.outputs.sha256 }}
+        run: |
+          $sha = (Get-FileHash -LiteralPath release-files/Tunnel.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($sha -ne $env:SHA256) { throw "Downloaded Tunnel.exe has SHA-256 $sha, the package job computed $env:SHA256" }
+          Get-ChildItem -LiteralPath release-files | Format-Table Name, Length
+
+      - name: Build provenance attestation
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: release-files/Tunnel.exe
+
+      - name: Release notes
+        shell: pwsh
+        env:
+          TAG: ${{ github.ref_name }}
+          SHA256: ${{ needs.package.outputs.sha256 }}
+        run: |
+          $version = $env:TAG.Substring(1)
+          $lines = @(Get-Content -LiteralPath CHANGELOG.md -Encoding utf8)
+          $start = -1
+          for ($i = 0; $i -lt $lines.Count; $i++) {
+            if ($lines[$i] -match ('^## \[' + [regex]::Escape($version) + '\]')) { $start = $i; break }
+          }
+          if ($start -lt 0) { throw "CHANGELOG.md has no section '## [$version]'" }
+          if ($lines[$start] -match 'unreleased') {
+            Write-Host "::warning file=CHANGELOG.md,line=$($start + 1)::The CHANGELOG heading for $version still says 'unreleased'"
+          }
+          $end = $lines.Count
+          for ($i = $start + 1; $i -lt $lines.Count; $i++) {
+            if ($lines[$i] -match '^## ') { $end = $i; break }
+          }
+          # GitHub shows every newline of a release body as a line break, and CHANGELOG.md is wrapped at 120 columns: a wrapped
+          # line is joined to the paragraph or list item it continues (headings, tables and fenced code stay as they are).
+          $body = New-Object System.Collections.Generic.List[string]
+          $inFence = $false
+          $block = '^\s*([-*+]|\d+[.)])\s|^\s*(#{1,6}\s|>|\||```|~~~)'
+          if ($end -gt $start + 1) {
+            foreach ($line in $lines[($start + 1)..($end - 1)]) {
+              $fence = $line -match '^\s*(```|~~~)'
+              $last = if ($body.Count -gt 0) { $body[$body.Count - 1] } else { '' }
+              if (-not $inFence -and -not $fence -and $line.Trim() -and $line -notmatch $block -and $last.Trim() -and
+                  $last -notmatch '^\s*(#{1,6}\s|\||```|~~~)') {
+                $body[$body.Count - 1] = $last.TrimEnd() + ' ' + $line.Trim()
+              } else {
+                $body.Add($line)
+              }
+              if ($fence) { $inFence = -not $inFence }
+            }
+          }
+          $section = ($body -join "`n").Trim()
+
+          $notes = @"
+          $section
+
+          ## SHA-256
+
+          ``Tunnel.exe``: ``$env:SHA256``
+
+          Проверка / verify: ``(Get-FileHash .\Tunnel.exe -Algorithm SHA256).Hash``, ``gh attestation verify Tunnel.exe -R $env:GITHUB_REPOSITORY``
+
+          ## Установка
+
+          Скачайте ``Tunnel.exe`` и запустите его. Файл не подписан, поэтому Windows SmartScreen может показать «Система Windows защитила ваш компьютер»: нажмите **Подробнее → Выполнить в любом случае**. Сверьте SHA-256 выше. Лицензии компонентов: ``THIRD-PARTY-NOTICES.md``.
+
+          ## Install
+
+          Download ``Tunnel.exe`` and run it. The file is not code-signed, so Windows SmartScreen may show "Windows protected your PC": click **More info → Run anyway**. Check the SHA-256 above. Third-party licenses: ``THIRD-PARTY-NOTICES.md``.
+          "@
+          $path = Join-Path $env:RUNNER_TEMP 'release-notes.md'
+          [IO.File]::WriteAllText($path, ($notes -replace "`r`n", "`n"), [Text.UTF8Encoding]::new($false))
+          Get-Content -LiteralPath $path -Encoding utf8
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+        with:
+          name: Tunnel ${{ github.ref_name }}
+          body_path: ${{ runner.temp }}/release-notes.md
+          fail_on_unmatched_files: true
+          files: |
+            release-files/Tunnel.exe
+            release-files/Tunnel.exe.sha256
+            release-files/THIRD-PARTY-NOTICES.md

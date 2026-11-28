@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: Build and test
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      DOTNET_CLI_UI_LANGUAGE: en
+      DOTNET_NOLOGO: 'true'
+      DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET (global.json)
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Set up Node.js 26
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: mod/package-lock.json
+
+      - name: Tool versions
+        run: |
+          dotnet --version
+          node --version
+          npm --version
+
+      - name: Install mod dependencies
+        run: npm --prefix mod ci --no-audit --no-fund
+
+      - name: Mod tests
+        run: npm --prefix mod test
+
+      - name: Build (Debug)
+        run: dotnet build Tunnel.slnx -c Debug
+
+      # Same filter as build/package.ps1 -NoDesktopTests (the release build). Category=Desktop is left out of the gate: see the
+      # next step.
+      - name: Tests
+        run: dotnet test Tunnel.slnx -c Debug --no-build --filter "Category!=Manual&Category!=Package&Category!=Desktop" --logger trx --results-directory TestResults
+
+      # UserContextTests (Category=Desktop) need explorer.exe of the signed-in user in the session the tests run in. A hosted
+      # runner does not promise that, so here they only report: a failure is a warning on the run, not a failed build.
+      - name: Desktop tests (informational)
+        run: |
+          dotnet test tests/Tunnel.Platform.Tests -c Debug --no-build --filter "Category=Desktop"
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::warning title=Desktop tests::The Category=Desktop tests failed on this runner (exit code $LASTEXITCODE). They do not gate the build; see the log of this step."
+            exit 0
+          }
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results
+          path: TestResults/**/*.trx
+          if-no-files-found: ignore
+          retention-days: 14

@@ -10,7 +10,33 @@ public sealed class AuthenticodeVerifierTests : IDisposable
 
     private string Tmp(string name) => Path.Combine(dir, name);
 
-    private static string SignedExe => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "dotnet", "dotnet.exe");
+    /// <summary>
+    /// A Microsoft binary with an embedded Authenticode signature: <c>dotnet.exe</c> of the .NET install the tests run on. That
+    /// is <c>C:\Program Files\dotnet</c> on most machines, but a user-local or CI install (<c>DOTNET_INSTALL_DIR</c>) lives
+    /// elsewhere. Not a System32 binary: most of those are catalog-signed and carry no embedded signature.
+    /// </summary>
+    private static readonly string SignedExe = FindDotnetExe();
+
+    private static string FindDotnetExe()
+    {
+        // The shared runtime is <dotnet root>\shared\Microsoft.NETCore.App\<version>\System.Private.CoreLib.dll.
+        var runtimeDir = Path.GetDirectoryName(typeof(object).Assembly.Location);
+        string?[] roots =
+        [
+            string.IsNullOrEmpty(runtimeDir) ? null : Path.GetFullPath(Path.Combine(runtimeDir, "..", "..", "..")),
+            Environment.GetEnvironmentVariable("DOTNET_ROOT"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "dotnet"),
+        ];
+        foreach (var root in roots)
+        {
+            if (string.IsNullOrEmpty(root))
+                continue;
+            var exe = Path.Combine(root, "dotnet.exe");
+            if (File.Exists(exe))
+                return exe;
+        }
+        throw new FileNotFoundException("dotnet.exe was not found next to the running .NET runtime, in DOTNET_ROOT or in Program Files.");
+    }
 
     [Fact]
     public void SignedMicrosoftBinary_Valid() => Assert.True(new AuthenticodeVerifier().IsValid(SignedExe));

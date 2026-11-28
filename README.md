@@ -6,6 +6,7 @@
 [![.NET 10](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)](#для-разработчиков)
 [![License: MIT](https://img.shields.io/badge/license-MIT-3DA639)](LICENSE)
 [![Languages](https://img.shields.io/badge/UI-RU%20%7C%20EN-5865F2)](#как-пользоваться)
+[![CI](https://github.com/saintaddyy/discord-tunnel/actions/workflows/ci.yml/badge.svg)](https://github.com/saintaddyy/discord-tunnel/actions/workflows/ci.yml)
 
 **Русский** · [English](README.en.md)
 
@@ -230,7 +231,7 @@ npm --prefix mod test
 powershell -NoProfile -ExecutionPolicy Bypass -File build/package.ps1
 ```
 
-Скрипт прогоняет тесты, скачивает закреплённый релиз Flowseal (`build/zapret.version`) и сверяет SHA-256, упаковывает мод, публикует службу, встраивает всё в `Tunnel.exe` и запускает тесты полезной нагрузки (`Category=Package`). **Не запускайте собранный `Tunnel.exe`, `TunnelService.exe` и `winws.exe` на машине разработчика** — проверяйте на виртуалке или отдельном ПК.
+Скрипт прогоняет тесты, скачивает закреплённый релиз Flowseal (`build/zapret.version`) и сверяет SHA-256, упаковывает мод, публикует службу, встраивает всё в `Tunnel.exe` и запускает тесты полезной нагрузки (`Category=Package`). **Релизы собираются в GitHub Actions:** [CI](.github/workflows/ci.yml) собирает и тестирует каждый push и pull request, а [Release](.github/workflows/release.yml) по тегу `vX.Y.Z` (он должен совпадать с `<Version>` в `Directory.Build.props`) запускает `build/package.ps1` и выкладывает в GitHub Releases `Tunnel.exe`, `Tunnel.exe.sha256` и `THIRD-PARTY-NOTICES.md` с аттестацией происхождения сборки (`gh attestation verify Tunnel.exe -R saintaddyy/discord-tunnel`). **Не запускайте собранный `Tunnel.exe`, `TunnelService.exe` и `winws.exe` на машине разработчика** — проверяйте на виртуалке или отдельном ПК.
 
 **Скриншоты панели** пересоздаются из страницы-превью мода через headless Edge:
 

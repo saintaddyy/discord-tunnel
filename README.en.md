@@ -168,7 +168,15 @@ flowchart LR
 - **Network:** Tunnel sends nothing to the author: no statistics, no reports. On its own it contacts Discord's servers (`discord.com`, `gateway.discord.gg`, `cdn.discordapp.com`, `updates.discord.com`) and two control sites (`ya.ru`, `www.gstatic.com`) to tell blocking from a lost connection: while picking a strategy and once a minute while the bypass is on, without cookies. It also contacts GitHub for zapret updates: at most once a day (the first time 2 minutes after the service starts) and when you press **Check**, the service asks `api.github.com` for Flowseal's latest release and, if that version is new, reads the approved list from `raw.githubusercontent.com`; the zip itself is downloaded from `github.com` only when an update is being installed. These requests carry nothing about you or your PC, only the program's name and version (`Tunnel-Updater/1.0.0`); GitHub sees your IP address, as any website does. Builds without the list's address never contact GitHub. Tunnel contacts nothing else.
 - **Diagnostics** is a plain zip, made only when you press the button and never sent anywhere by Tunnel: service logs (7 days), settings (they contain the PC name, the Windows user name, its SID and the profile folder paths), test results, `winws` output, a DNS check, Discord versions and system info. No Discord token or passwords; Tunnel never reads them. You can open the zip and look before sending it.
 
-Found a vulnerability? Please do not post it in a public issue; report it privately as described in [SECURITY.md](SECURITY.md).
+Found a vulnerability? Please do not post it in a public issue; report it privately as described in [SECURITY.md](SECURITY.md). Privacy policy: [PRIVACY.md](PRIVACY.md).
+
+## Code signing policy
+
+This project has applied for free code signing by the SignPath Foundation. Once approved, Windows builds will use free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org). Until then `Tunnel.exe` is unsigned.
+
+- Only files built from this repository in GitHub Actions (`.github/workflows/release.yml`) are signed. Third-party files (zapret, WinDivert) are never signed with the project's certificate.
+- Team roles: author, reviewer and approver — [saintaddyy](https://github.com/saintaddyy). Every release is approved manually before signing.
+- Privacy: [PRIVACY.md](PRIVACY.md). The program sends no data to the author or third parties beyond the network requests listed there.
 
 ## For developers
 
